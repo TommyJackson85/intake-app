@@ -9,7 +9,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
-import { refreshLegacySeedCalendarDate, refreshLegacySeedMatterDates } from '@/lib/demo/demoSeedDates'
+import { refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
+import { mergeStoredIntakeLeadsWithSeed } from '@/lib/demo/demoIntakeFlow'
 import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
@@ -432,10 +433,19 @@ export function readDemoMattersFromStorage(): DemoMatter[] {
   if (!rows) return []
   return (rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]).map((matter) =>
     refreshLegacyDemoFirmName(
-      refreshLegacySeedMatterDates(
+      refreshStaleSeedDates(
         matter,
         DEMO_MATTERS.find((seed) => seed.id === matter.id),
       ),
+    ),
+  )
+}
+
+function hydrateDemoIntakeLeads(stored: DemoIntakeLead[], seed: DemoIntakeLead[]): DemoIntakeLead[] {
+  return mergeStoredIntakeLeadsWithSeed(stored, seed).map((lead) =>
+    refreshStaleSeedDates(
+      lead,
+      seed.find((row) => row.id === lead.id),
     ),
   )
 }
@@ -628,7 +638,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!rawLocal && rawSession) {
         writeDemoPersistedData(DEMO_INTAKE_LEADS_STORAGE_KEY, parsed)
       }
-      setState((prev) => ({ ...prev, intakeLeads: parsed as unknown as DemoIntakeLead[] }))
+      const merged = hydrateDemoIntakeLeads(
+        parsed as unknown as DemoIntakeLead[],
+        demoSeedData.intakeLeads,
+      )
+      persistIntakeLeads(merged)
+      setState((prev) => ({
+        ...prev,
+        intakeLeads: merged,
+      }))
     } catch {
       /* ignore — keep seed */
     }
@@ -639,7 +657,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== DEMO_INTAKE_LEADS_STORAGE_KEY || !e.newValue) return
       const parsed = readDemoPersistedData(e.newValue, validateIntakeLeadsArray)
       if (!parsed) return
-      setState((prev) => ({ ...prev, intakeLeads: parsed as unknown as DemoIntakeLead[] }))
+      setState((prev) => ({
+        ...prev,
+        intakeLeads: hydrateDemoIntakeLeads(parsed as unknown as DemoIntakeLead[], demoSeedData.intakeLeads),
+      }))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -679,7 +700,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             const stored = storedRows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
             matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS]).map((matter) =>
               refreshLegacyDemoFirmName(
-                refreshLegacySeedMatterDates(
+                refreshStaleSeedDates(
                   matter,
                   DEMO_MATTERS.find((seed) => seed.id === matter.id),
                 ),
@@ -772,9 +793,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               (e): e is DemoCalendarEvent => e != null && typeof e.id === 'string',
             ) as DemoCalendarEvent[]
             calendarEvents = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
-              refreshLegacySeedCalendarDate(
+              refreshStaleSeedDates(
                 event,
-                prev.calendarEvents.find((seed) => seed.id === event.id),
+                demoSeedData.calendarEvents.find((seed) => seed.id === event.id),
               ),
             )
           }
@@ -785,7 +806,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         }))
         clients = reconcileDemoClientsWithMatters(clients, matters)
         calendarEvents = reconcileDemoCalendarEventsWithMatters(calendarEvents, matters)
-        const intakeLeads = reconcileIntakeLeadsLinkedClients(prev.intakeLeads, clients)
+        const rawIntakeLeads = safeLocalStorageGet(DEMO_INTAKE_LEADS_STORAGE_KEY) ?? safeSessionStorageGet(DEMO_INTAKE_LEADS_STORAGE_KEY)
+        const storedIntakeLeads = readDemoPersistedData(rawIntakeLeads, validateIntakeLeadsArray)
+        const intakeLeads = reconcileIntakeLeadsLinkedClients(
+          storedIntakeLeads
+            ? hydrateDemoIntakeLeads(storedIntakeLeads as unknown as DemoIntakeLead[], demoSeedData.intakeLeads)
+            : prev.intakeLeads,
+          clients,
+        )
         return {
           ...prev,
           matters,
@@ -942,7 +970,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const matters = syncMattersWithCertRequests(
           mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]).map((matter) =>
             refreshLegacyDemoFirmName(
-              refreshLegacySeedMatterDates(
+              refreshStaleSeedDates(
                 matter,
                 DEMO_MATTERS.find((seed) => seed.id === matter.id),
               ),
@@ -1083,9 +1111,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ) as DemoCalendarEvent[]
       setState((prev) => {
         const merged = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
-          refreshLegacySeedCalendarDate(
+          refreshStaleSeedDates(
             event,
-            prev.calendarEvents.find((seed) => seed.id === event.id),
+            demoSeedData.calendarEvents.find((seed) => seed.id === event.id),
           ),
         )
         return {

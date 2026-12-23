@@ -9,24 +9,6 @@ const DATE_ONLY = /^(\d{4}-\d{2}-\d{2})$/
 const DATE_TIME = /^(\d{4}-\d{2}-\d{2})([ T].*)$/
 const SKIP_DATE_KEYS = new Set(['dob'])
 
-/** Legacy frozen closings from the pre-refresh fixtures. Used to upgrade stored seed rows. */
-export const LEGACY_SEED_MATTER_CLOSINGS: Record<string, string> = {
-  'matter-001': '2026-03-28',
-  'matter-002': '2026-03-26',
-  'matter-003': '2026-04-15',
-  'matter-004': '2026-03-19',
-  'matter-005': '2026-09-15',
-  'matter-006': '2026-04-30',
-  'matter-007': '',
-}
-
-export const LEGACY_SEED_CALENDAR_DATES: Record<string, string> = {
-  'evt-001': '2026-03-26T14:00:00',
-  'evt-002': '2026-03-18T17:00:00',
-  'evt-003': '2026-03-25T10:30:00',
-  'evt-004': '2026-03-27T09:00:00',
-}
-
 export function localYmd(now: Date = new Date()): string {
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -109,58 +91,74 @@ export function countClosingsWithinNextDays(
   return matters.filter((matter) => isClosingWithinNextDays(matter.key_dates?.closing_date, now, days)).length
 }
 
-type SeedMatterDates = {
-  id: string
-  contractDate?: string | null
-  inspectionDeadline?: string | null
-  financingDeadline?: string | null
-  titleCommitmentDeadline?: string | null
-  possessionDate?: string | null
-  fileOpenedDate?: string | null
-  key_dates?: {
-    effective_date?: string | null
-    inspection_deadline?: string | null
-    loan_approval_deadline?: string | null
-    closing_date?: string | null
-  } | null
-  timeline?: unknown
-  propertyTaxIssue?: unknown
-  fincen?: {
-    retentionDeadline?: string | null
-    beneficialOwners?: ReadonlyArray<{ certifiedAt?: string | null }> | null
-  } | null
+function isSeedDateString(value: string, key: string | undefined): boolean {
+  if (key && SKIP_DATE_KEYS.has(key)) return false
+  return DATE_ONLY.test(value) || DATE_TIME.test(value)
 }
 
-export function refreshLegacySeedMatterDates<T extends SeedMatterDates>(stored: T, fresh: T | undefined): T {
-  if (!fresh) return stored
-  const legacyClosing = LEGACY_SEED_MATTER_CLOSINGS[stored.id]
-  if (legacyClosing === undefined) return stored
-  const storedClosing = stored.key_dates?.closing_date ?? ''
-  if (storedClosing !== legacyClosing) return stored
-  return {
-    ...stored,
-    contractDate: fresh.contractDate,
-    inspectionDeadline: fresh.inspectionDeadline,
-    financingDeadline: fresh.financingDeadline,
-    titleCommitmentDeadline: fresh.titleCommitmentDeadline,
-    possessionDate: fresh.possessionDate,
-    fileOpenedDate: fresh.fileOpenedDate,
-    key_dates: fresh.key_dates ? { ...stored.key_dates, ...fresh.key_dates } : stored.key_dates,
-    timeline: fresh.timeline ?? stored.timeline,
-    propertyTaxIssue: fresh.propertyTaxIssue ?? stored.propertyTaxIssue,
-    fincen: fresh.fincen
-      ? {
-          ...stored.fincen,
-          ...fresh.fincen,
-          beneficialOwners: fresh.fincen.beneficialOwners ?? stored.fincen?.beneficialOwners,
-        }
-      : stored.fincen,
-  } as T
+function valueAtPath(root: unknown, path: Array<string | number>): unknown {
+  let current = root
+  for (const step of path) {
+    if (current == null || typeof current !== 'object') return undefined
+    current = (current as Record<string | number, unknown>)[step]
+  }
+  return current
 }
 
-export function refreshLegacySeedCalendarDate<T extends { id: string; date: string }>(stored: T, fresh: T | undefined): T {
+function collectSeedDatePaths(
+  value: unknown,
+  path: Array<string | number>,
+  key: string | undefined,
+  out: Array<Array<string | number>>,
+): void {
+  if (typeof value === 'string') {
+    if (isSeedDateString(value, key)) out.push(path)
+    return
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectSeedDatePaths(item, [...path, index], key, out))
+    return
+  }
+  if (value && typeof value === 'object') {
+    for (const [childKey, child] of Object.entries(value)) {
+      collectSeedDatePaths(child, [...path, childKey], childKey, out)
+    }
+  }
+}
+
+/**
+ * Day delta from today's seed dates to the stored dates, when every stored seed
+ * date is the same whole-day shift. Null means the stored dates were edited or
+ * cannot be compared.
+ */
+export function staleSeedDateDelta(stored: unknown, fresh: unknown): number | null {
+  if (stored == null || fresh == null) return null
+  const paths: Array<Array<string | number>> = []
+  collectSeedDatePaths(stored, [], undefined, paths)
+  let delta: number | null = null
+  let compared = 0
+  for (const path of paths) {
+    const storedValue = valueAtPath(stored, path)
+    const freshValue = valueAtPath(fresh, path)
+    if (typeof storedValue !== 'string' || typeof freshValue !== 'string') continue
+    const key = typeof path[path.length - 1] === 'string' ? String(path[path.length - 1]) : undefined
+    if (!isSeedDateString(freshValue, key)) continue
+    const nextDelta = daysBetweenYmd(freshValue.slice(0, 10), storedValue.slice(0, 10))
+    if (delta == null) delta = nextDelta
+    else if (delta !== nextDelta) return null
+    compared += 1
+  }
+  return compared > 0 ? delta : null
+}
+
+/**
+ * Move unedited seed dates forward after they were saved on an earlier day.
+ * A single edited date keeps the stored values. Legacy frozen fixture dates
+ * are included because they are a whole-day shift of today's seed dates.
+ */
+export function refreshStaleSeedDates<T>(stored: T, fresh: T | undefined): T {
   if (!fresh) return stored
-  const legacy = LEGACY_SEED_CALENDAR_DATES[stored.id]
-  if (!legacy || stored.date !== legacy) return stored
-  return { ...stored, date: fresh.date } as T
+  const delta = staleSeedDateDelta(stored, fresh)
+  if (delta == null || delta === 0) return stored
+  return shiftDemoSeedDates(stored, -delta)
 }
