@@ -13,7 +13,7 @@ const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
   {
     id: 'matter-001',
     file_id: 'FL-2026-001',
-    status: 'Cleared to Close',
+    status: 'Title Search',
     deletedAt: null,
     matter_type: 'Financed Residential Purchase',
     portal_token: 'demo-portal-matter-001',

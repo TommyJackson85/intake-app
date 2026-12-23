@@ -64,6 +64,7 @@ import { displayOrFallback, parseOtherPartyInfo } from '@/lib/demo/matterPartyDi
 import DemoFinCENTab from '@/components/demo/DemoFinCENTab'
 import PropertyTaxMatterOverviewPanel from '@/components/demo/PropertyTaxMatterOverviewPanel'
 import TransactionContextOverviewPanel from '@/components/demo/TransactionContextOverviewPanel'
+import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { buildFinCENBeneficialOwnershipReviewDashboard } from '@/lib/demo/fincenBeneficialOwnership'
@@ -758,7 +759,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
 
   if (!effectiveMatter) return null
 
-  const status = effectiveMatter.status
+  const status = buildMatterClosingReadiness(effectiveMatter, matterDocumentRequests).status
   const statusHex = statusColor(status)
   const otherParty = parseOtherPartyInfo(effectiveMatter.specialNotes)
 
@@ -850,6 +851,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#134252', lineHeight: 1 }}>{effectiveMatter.file_id}</div>
             <span
+              data-testid="matter-detail-status"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -864,7 +866,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                 color: statusHex,
               }}
             >
-              {effectiveMatter.status}
+              {status}
             </span>
           </div>
 
@@ -1035,7 +1037,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
 
               <TransactionContextOverviewPanel
                 matter={effectiveMatter}
-                condoDiligence={condoDiligence}
+                documentRequests={matterDocumentRequests}
               />
 
               {(showCondoDiligenceTab ||

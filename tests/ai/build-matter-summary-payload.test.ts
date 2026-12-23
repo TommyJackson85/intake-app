@@ -32,7 +32,7 @@ describe('buildMatterSummaryPayload', () => {
 
     expect(payload.property.county).toBe('Orange County')
     expect(payload.transaction.purchasePrice).toBe(385000)
-    expect(payload.status.matterStatusStored).toBe('Cleared to Close')
+    expect(payload.status.matterStatusStored).toBe('Title Search')
     expect(payload.tasks.counts.completed).toBeGreaterThan(0)
     expect(payload.tasks.items.length).toBeGreaterThan(0)
     expect(payload.documents.matterDocumentCount).toBe(0)
