@@ -13,6 +13,7 @@ import CancelClientDocumentRequestModal from '@/app/demo/_components/CancelClien
 import ReactivateClientDocumentRequestModal from '@/app/demo/_components/ReactivateClientDocumentRequestModal'
 import { getFulfilledRequestDocumentName } from '@/lib/demo/demoDocumentRequest'
 import { buildStaffClientUploadReceiptQueue } from '@/lib/demo/staffClientUploadReceiptQueue'
+import { classifyDemoDocumentFileName, matchDocumentToRequest } from '@/lib/demo/documentClassification'
 import { canStaffLinkClientUploadToDocumentRequest } from '@/lib/demo/staffClientUploadRequestLinkRepair'
 import { buildStaffDocumentRequestFollowUpList } from '@/lib/demo/staffDocumentRequestFollowUpList'
 import {
@@ -317,6 +318,24 @@ export default function DemoDocumentsPage() {
                     <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: '#0f766e' }}>
                       Client portal upload
                     </div>
+                    {(() => {
+                      const request = documentRequests.find((row) => row.id === item.requestId)
+                      if (!request) return null
+                      const match = matchDocumentToRequest(item.documentName, request)
+                      return (
+                        <div
+                          data-testid={`demo-upload-match-${item.requestId}`}
+                          style={{
+                            marginTop: 6,
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: match.status === 'match' ? '#0f766e' : '#9a3412',
+                          }}
+                        >
+                          {match.status === 'match' ? `Classified as ${match.file.label}` : match.message}
+                        </div>
+                      )
+                    })()}
                   </td>
                   <td style={{ padding: '14px', color: '#627c71', verticalAlign: 'top' }}>
                     {formatDemoDateTime(item.uploadedAt)}
@@ -743,6 +762,12 @@ export default function DemoDocumentsPage() {
                     >
                       {doc.name}
                     </button>
+                    <div
+                      data-testid={`demo-document-classification-${doc.id}`}
+                      style={{ marginTop: 4, fontSize: 12, color: '#627c71', fontWeight: 700 }}
+                    >
+                      Classified as {classifyDemoDocumentFileName(doc.name).label}
+                    </div>
                   </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{matter?.file_id ?? doc.matter_id}</td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{doc.category}</td>

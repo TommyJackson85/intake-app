@@ -8,6 +8,7 @@ import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { buildPortalStatusMessage, buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
+import { matchDocumentToRequest } from '@/lib/demo/documentClassification'
 import { useDemoStore } from '@/lib/demo/store'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 
@@ -419,6 +420,28 @@ export default function ClientPortalPage() {
                   }}
                 />
               </label>
+              {fulfillRequest && fulfillFileName.trim() ? (
+                <div
+                  data-testid="demo-upload-classification"
+                  style={{
+                    marginBottom: 12,
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    background:
+                      matchDocumentToRequest(fulfillFileName, fulfillRequest).status === 'match' ? '#ecfdf5' : '#fff7ed',
+                    color:
+                      matchDocumentToRequest(fulfillFileName, fulfillRequest).status === 'match' ? '#065f46' : '#9a3412',
+                    fontSize: 13,
+                    lineHeight: 1.45,
+                    fontWeight: 700,
+                  }}
+                >
+                  {matchDocumentToRequest(fulfillFileName, fulfillRequest).message}
+                  {matchDocumentToRequest(fulfillFileName, fulfillRequest).status !== 'match'
+                    ? ' You can still submit, and the firm will review it.'
+                    : ''}
+                </div>
+              ) : null}
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 18 }}>
                 <button
                   type="button"

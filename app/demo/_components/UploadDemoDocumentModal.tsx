@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { DemoDocument } from '@/lib/demo/types'
 import { useDemoStore } from '@/lib/demo/store'
+import { classifyDemoDocumentFileName } from '@/lib/demo/documentClassification'
 
 const CATEGORIES: DemoDocument['category'][] = [
   'Contract',
@@ -259,6 +260,27 @@ export default function UploadDemoDocumentModal({ isOpen, onClose, preferredMatt
               placeholder="e.g. Signed contract.pdf"
               style={controlStyle}
             />
+            {name.trim() ? (
+              <div
+                data-testid="demo-staff-upload-classification"
+                style={{
+                  marginTop: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color:
+                    classifyDemoDocumentFileName(name).category &&
+                    classifyDemoDocumentFileName(name).category !== category
+                      ? '#9a3412'
+                      : '#627c71',
+                }}
+              >
+                Classified as {classifyDemoDocumentFileName(name).label}
+                {classifyDemoDocumentFileName(name).category &&
+                classifyDemoDocumentFileName(name).category !== category
+                  ? `. File name does not match the selected ${category} category.`
+                  : '.'}
+              </div>
+            ) : null}
           </label>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
