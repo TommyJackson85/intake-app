@@ -2,6 +2,7 @@
  * Build/merge/fulfillment helpers for `DemoDocumentRequest`. Conceptual home: `systemContract.domains.documentRequests`.
  */
 import { appendDemoDocumentIfValid, type BuildDemoDocumentOptions } from '@/lib/demo/demoDocument'
+import { classifyDemoDocumentFileName } from '@/lib/demo/documentClassification'
 import type { DemoDocument, DemoMatter, DemoDocumentRequest, DemoDocumentRequestStatus } from '@/lib/demo/types'
 import { normalizeDocumentRequestFollowUp } from '@/lib/demo/staffDocumentRequestFollowUp'
 import {
@@ -148,10 +149,12 @@ export function tryFulfillDemoDocumentRequest(
     return null
   }
 
+  const classification = classifyDemoDocumentFileName(input.file_name)
   const docInput = {
     matter_id: matter.id,
     name: input.file_name,
     category: request.category,
+    document_subtype: classification.kind === 'unknown' ? undefined : classification.label,
     status: 'draft' as const,
     source: CLIENT_PORTAL_DOCUMENT_SOURCE,
     uploaded_by_staff_id: input.uploaded_by_staff_id,
