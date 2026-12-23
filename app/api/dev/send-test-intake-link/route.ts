@@ -11,6 +11,7 @@ import { createSupabaseServerClientStrict } from '@/lib/serverClientStrict'
 import { getServerSupabase } from '@/lib/serverSupabase'
 import { isSudoEnabled } from '@/lib/env'
 import { sendIntakeLink } from '@/lib/emailService'
+import { intakeTokenExpiresAt } from '@/lib/intakeTokenExpiry'
 
 function sha256Hex(input: string) {
   return crypto.createHash('sha256').update(input).digest('hex')
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
         intake_data: {},
         portal_token_hash: portalTokenHash,
         portal_token_created_at: new Date().toISOString(),
+        expires_at: intakeTokenExpiresAt(),
       })
       .select('id')
       .single()
