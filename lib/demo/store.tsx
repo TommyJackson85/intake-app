@@ -48,7 +48,7 @@ import type {
   DemoCondoDiligenceActivity,
   DemoPostClosingUndertakingsReview,
 } from '@/lib/demo/types'
-import { matterStage } from '@/lib/demo/matterStatus'
+import { matterStage } from '@/lib/status'
 import { findExistingDemoClient } from '@/lib/demo/demoIntakeFlow'
 import {
   appendDemoDocumentIfValid,

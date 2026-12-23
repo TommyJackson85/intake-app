@@ -42,7 +42,7 @@ import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
-import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
+import { matterStage, matterStageColor } from '@/lib/status'
 import { useSearchParams } from 'next/navigation'
 
 function statusColor(status: DemoMatter['status']) {

@@ -8,7 +8,7 @@ import {
   matterStage,
   type ClosingReadinessLabel,
   type MatterStage,
-} from '@/lib/demo/matterStatus'
+} from '@/lib/status'
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 import {

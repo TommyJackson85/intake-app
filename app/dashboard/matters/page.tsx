@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useAuth } from '@/lib/auth-context'
+import { liveMatterStatusLabel } from '@/lib/status'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -113,7 +114,7 @@ export default function MattersPage() {
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {m.expected_closing_date ? new Date(m.expected_closing_date).toLocaleDateString() : '—'}
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>{m.status || 'open'}</td>
+                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>{liveMatterStatusLabel(m.status)}</td>
                   <td style={{ padding: '14px' }}>
                     <Link
                       href={`/dashboard/matters/${m.id}/client-preview`}

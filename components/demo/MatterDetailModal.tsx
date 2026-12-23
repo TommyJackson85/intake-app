@@ -69,7 +69,7 @@ import DemoSellerIdentityCheckCard from '@/components/demo/DemoSellerIdentityChe
 import DemoContractFormVersionCard from '@/components/demo/DemoContractFormVersionCard'
 import DemoPayoffMortgageRecordsCard from '@/components/demo/DemoPayoffMortgageRecordsCard'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
-import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
+import { matterStage, matterStageColor } from '@/lib/status'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'

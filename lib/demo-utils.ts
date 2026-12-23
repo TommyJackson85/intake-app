@@ -1,8 +1,8 @@
 import type { DemoTask } from '@/lib/demo/types'
-import type { DemoMatterStatus } from '@/lib/demo/matterStatus'
+import type { MatterStage } from '@/lib/status'
 
 /** Task-derived pipeline label. Separate from stored matter stage and closing readiness. */
-export type DerivedDemoMatterStatus = DemoMatterStatus
+export type DerivedDemoMatterStatus = MatterStage
 
 function parseYmdToLocalStart(dateStr: string) {
   // Input is expected to be `YYYY-MM-DD`.

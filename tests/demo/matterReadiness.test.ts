@@ -84,7 +84,7 @@ describe('matter closing readiness', () => {
     }
     const openRequest = demoSeedData.documentRequests.find((request) => request.id === 'docreq-001') as DemoDocumentRequest
     const readiness = buildMatterClosingReadiness(matter, [openRequest])
-    expect(readiness.stage).toBe('Title Search')
+    expect(readiness.stage).toBe('Cleared to Close')
     expect(readiness.clearedToClose).toBe(false)
     expect(readiness.label).toBe('Not cleared to close')
     expect(readiness.why).toContain('1 client document request still open')

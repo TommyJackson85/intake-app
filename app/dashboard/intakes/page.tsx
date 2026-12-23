@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
+import { intakeStatusLabel } from '@/lib/status'
 
 function SendLinkButton({ intakeId, clientEmail, isDemoFirm }: { intakeId: string; clientEmail: string | null; isDemoFirm: boolean }) {
   const [loading, setLoading] = useState(false)
@@ -142,7 +143,7 @@ export default function IntakesPage() {
                     <div style={{ fontWeight: 800 }}>{i.matter_type || '—'}</div>
                     <div style={{ color: '#627c71', fontSize: '12px' }}>{i.property_address || ''}</div>
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>{i.status || 'new'}</td>
+                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>{intakeStatusLabel(i.status)}</td>
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {i.created_at ? new Date(i.created_at).toLocaleDateString() : '—'}
                   </td>
