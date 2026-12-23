@@ -15,6 +15,7 @@ import {
   DEMO_AI_RATE_LIMIT_WINDOW_MS,
   type DemoAiDraftData,
   type DemoAiFeature,
+  type IntakeFollowupsDraft,
   type IntakeSummaryDraft,
   type PortalStatusDraft,
   safeParseDemoAiDraft,
@@ -23,6 +24,7 @@ import {
   stripSensitiveDemoAiFields,
 } from '@/lib/demo/demoAiShared'
 import { stringListFromPayload } from '@/lib/demo/intakeSummaryFacts'
+import { followupsFromPayload } from '@/lib/demo/intakeFollowups'
 import { portalStatusTextIsClientSafe } from '@/lib/demo/portalStatusMessage'
 
 export {
@@ -98,6 +100,15 @@ function groundedPortalStatus(payload: Record<string, unknown>): PortalStatusDra
   return { statusLabel, clientFacingSummary, pendingItems }
 }
 
+/** Keep intake follow-ups tied to the answers already on the form. */
+export function groundIntakeFollowupsDraft(data: IntakeFollowupsDraft, payload: unknown): IntakeFollowupsDraft {
+  const grounded = followupsFromPayload(asRecord(stripSensitiveDemoAiFields(payload)))
+  if (!grounded) return data
+  return {
+    followups: grounded.map((item) => ({ question: item.question, reason: item.reason })),
+  }
+}
+
 /** Keep the portal line client-safe and tied to the readiness-derived payload. */
 export function groundPortalStatusDraft(data: PortalStatusDraft, payload: unknown): PortalStatusDraft {
   return groundedPortalStatus(asRecord(stripSensitiveDemoAiFields(payload))) ?? data
@@ -142,6 +153,13 @@ export function mockDemoAiDraft(feature: DemoAiFeature, payload: unknown): DemoA
     }
   }
 
+  const grounded = followupsFromPayload(p)
+  if (grounded) {
+    return {
+      followups: grounded.map((item) => ({ question: item.question, reason: item.reason })),
+    }
+  }
+
   return {
     followups: [
       {
@@ -162,7 +180,7 @@ const FEATURE_JSON_SHAPE: Record<DemoAiFeature, string> = {
   portalStatus:
     '{"statusLabel": string, "clientFacingSummary": string, "pendingItems": string[]}. Use plain client language from the payload. Do not mention AML, FinCEN, staff checklist titles, or identifiers.',
   intakeFollowups:
-    '{"followups": [{"question": string, "reason": string}]}',
+    '{"followups": [{"question": string, "reason": string}]}. Use the payload followups. Do not ask for an SSN, ITIN, or tax ID.',
 }
 
 function collectTextFromMessage(content: Message['content']): string {
@@ -298,7 +316,9 @@ async function generateDemoAiDraftWithModel(
       ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
       : feature === 'portalStatus'
         ? groundPortalStatusDraft(validated.data as PortalStatusDraft, payload)
-        : validated.data
+        : feature === 'intakeFollowups'
+          ? groundIntakeFollowupsDraft(validated.data as IntakeFollowupsDraft, payload)
+          : validated.data
   return { ok: true, feature, data, source: 'model' }
 }
 
@@ -353,7 +373,9 @@ export async function resolveDemoAiDraft(
         ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
         : feature === 'portalStatus'
           ? groundPortalStatusDraft(validated.data as PortalStatusDraft, payload)
-          : validated.data
+          : feature === 'intakeFollowups'
+            ? groundIntakeFollowupsDraft(validated.data as IntakeFollowupsDraft, payload)
+            : validated.data
     draftCache.set(cacheKey, { feature, data })
     return { ok: true, feature, data, source: 'mock' }
   }

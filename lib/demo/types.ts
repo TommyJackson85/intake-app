@@ -818,6 +818,11 @@ export type DemoIntakeSnapshot = {
    */
   propertyTaxIssue?: DemoPropertyTaxIssue
   /**
+   * Optional answers to client-safe intake follow-up questions.
+   * Absent on older intake snapshots.
+   */
+  followUpAnswers?: Record<string, string>
+  /**
    * Optional operational triage classification (additive).
    * Absent on older intake snapshots — normalize before use.
    */
