@@ -15,11 +15,13 @@ import {
   DEMO_AI_RATE_LIMIT_WINDOW_MS,
   type DemoAiDraftData,
   type DemoAiFeature,
+  type IntakeSummaryDraft,
   safeParseDemoAiDraft,
   safeParseDemoAiRequest,
   stableStringify,
   stripSensitiveDemoAiFields,
 } from '@/lib/demo/demoAiShared'
+import { stringListFromPayload } from '@/lib/demo/intakeSummaryFacts'
 
 export {
   DEMO_AI_FEATURES,
@@ -63,6 +65,37 @@ function pickString(payload: Record<string, unknown>, keys: string[], fallback: 
   return fallback
 }
 
+function groundedIntakeSummaryLists(payload: Record<string, unknown>): {
+  missingInfo: string[]
+  flags: string[]
+} {
+  const missingInfo = stringListFromPayload(payload, 'missingInfo')
+  const flags = stringListFromPayload(payload, 'flags')
+  if (missingInfo && flags) return { missingInfo, flags }
+
+  const derivedMissing: string[] = []
+  if (!pickString(payload, ['clientName', 'buyerName', 'name'], '')) {
+    derivedMissing.push('Client name is missing.')
+  }
+  if (!pickString(payload, ['propertyAddress', 'address', 'property'], '')) {
+    derivedMissing.push('Property address is missing.')
+  }
+  return {
+    missingInfo: missingInfo ?? derivedMissing,
+    flags: flags ?? [],
+  }
+}
+
+/** Keep missing info and flags tied to validation and readiness, even if a model rewrites them. */
+export function groundIntakeSummaryDraft(data: IntakeSummaryDraft, payload: unknown): IntakeSummaryDraft {
+  const lists = groundedIntakeSummaryLists(asRecord(stripSensitiveDemoAiFields(payload)))
+  return {
+    summary: data.summary,
+    missingInfo: lists.missingInfo,
+    flags: lists.flags,
+  }
+}
+
 /** Deterministic mock so `/demo` works with no LLM backend. */
 export function mockDemoAiDraft(feature: DemoAiFeature, payload: unknown): DemoAiDraftData {
   const p = asRecord(stripSensitiveDemoAiFields(payload))
@@ -74,17 +107,11 @@ export function mockDemoAiDraft(feature: DemoAiFeature, payload: unknown): DemoA
   const notes = pickString(p, ['notes', 'specialNotes'], '')
 
   if (feature === 'intakeSummary') {
+    const lists = groundedIntakeSummaryLists(p)
     return {
       summary: `Staff review draft for ${client}: ${matterType} at ${property} (${status}). Role: ${role}.${notes ? ` Notes: ${notes}` : ''}`,
-      highlights: [
-        `Client: ${client}`,
-        `Property: ${property}`,
-        `File: ${matterType} · ${status}`,
-      ],
-      suggestedNextSteps: [
-        'Confirm legal names and contact details against intake.',
-        'Check missing documents before circulating a portal update.',
-      ],
+      missingInfo: lists.missingInfo,
+      flags: lists.flags,
     }
   }
 
@@ -112,7 +139,7 @@ export function mockDemoAiDraft(feature: DemoAiFeature, payload: unknown): DemoA
 
 const FEATURE_JSON_SHAPE: Record<DemoAiFeature, string> = {
   intakeSummary:
-    '{"summary": string, "highlights": string[], "suggestedNextSteps": string[]}',
+    '{"summary": string, "missingInfo": string[], "flags": string[]}. Use the payload missingInfo and flags. Do not invent identifiers or legal conclusions.',
   portalStatus:
     '{"statusLabel": string, "clientFacingSummary": string, "pendingItems": string[]}',
   intakeFollowups:
@@ -247,7 +274,11 @@ async function generateDemoAiDraftWithModel(
     }
   }
 
-  return { ok: true, feature, data: validated.data, source: 'model' }
+  const data =
+    feature === 'intakeSummary'
+      ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
+      : validated.data
+  return { ok: true, feature, data, source: 'model' }
 }
 
 export type ResolveDemoAiOptions = {
@@ -296,8 +327,12 @@ export async function resolveDemoAiDraft(
         message: 'Mock draft failed schema validation.',
       }
     }
-    draftCache.set(cacheKey, { feature, data: validated.data })
-    return { ok: true, feature, data: validated.data, source: 'mock' }
+    const data =
+      feature === 'intakeSummary'
+        ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
+        : validated.data
+    draftCache.set(cacheKey, { feature, data })
+    return { ok: true, feature, data, source: 'mock' }
   }
 
   const client = options.client ?? createClaudeClient({ apiKey })

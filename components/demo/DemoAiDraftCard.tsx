@@ -18,7 +18,32 @@ const cardStyle: CSSProperties = {
 }
 
 function isIntakeSummary(data: DemoAiDraftData): data is IntakeSummaryDraft {
-  return 'summary' in data && 'highlights' in data
+  return 'summary' in data && 'missingInfo' in data && 'flags' in data
+}
+
+function FactList({
+  title,
+  items,
+  testId,
+}: {
+  title: string
+  items: string[]
+  testId: string
+}) {
+  return (
+    <div data-testid={testId}>
+      <div style={{ fontWeight: 800, fontSize: 12, color: '#627c71', marginBottom: 4 }}>{title}</div>
+      {items.length > 0 ? (
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <div style={{ color: '#627c71' }}>None noted.</div>
+      )}
+    </div>
+  )
 }
 
 function isPortalStatus(data: DemoAiDraftData): data is PortalStatusDraft {
@@ -33,24 +58,9 @@ function DraftBody({ data }: { data: DemoAiDraftData }) {
   if (isIntakeSummary(data)) {
     return (
       <div data-testid="demo-ai-draft-body" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: '#134252' }}>
-        <p style={{ margin: 0, lineHeight: 1.45 }}>{data.summary}</p>
-        {data.highlights.length > 0 ? (
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {data.highlights.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        ) : null}
-        {data.suggestedNextSteps.length > 0 ? (
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 12, color: '#627c71', marginBottom: 4 }}>Suggested next steps</div>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {data.suggestedNextSteps.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <p data-testid="demo-ai-intake-summary" style={{ margin: 0, lineHeight: 1.45 }}>{data.summary}</p>
+        <FactList title="Missing info" items={data.missingInfo} testId="demo-ai-missing-info" />
+        <FactList title="Flags" items={data.flags} testId="demo-ai-flags" />
       </div>
     )
   }

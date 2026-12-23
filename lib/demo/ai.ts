@@ -6,7 +6,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { DemoMatter } from '@/lib/demo/types'
+import {
+  intakeSummaryFactsFromIntakeForm,
+  intakeSummaryFactsFromMatter,
+} from '@/lib/demo/intakeSummaryFacts'
+import type { DemoDocumentRequest, DemoMatter } from '@/lib/demo/types'
 import {
   stripSensitiveDemoAiFields,
   type DemoAiDraftData,
@@ -85,7 +89,11 @@ export async function requestDemoAiDraft(
   return json as DemoAiDraftResponse
 }
 
-export function buildIntakeSummaryPayloadFromMatter(matter: DemoMatter): Record<string, unknown> {
+export function buildIntakeSummaryPayloadFromMatter(
+  matter: DemoMatter,
+  documentRequests: readonly DemoDocumentRequest[] = [],
+): Record<string, unknown> {
+  const facts = intakeSummaryFactsFromMatter(matter, documentRequests)
   return asSafePayload({
     fileId: matter.file_id,
     status: matter.status,
@@ -95,13 +103,18 @@ export function buildIntakeSummaryPayloadFromMatter(matter: DemoMatter): Record<
     county: matter.property.county,
     propertyType: matter.property.property_type,
     buyerName: matter.buyer.name,
+    buyerEmail: matter.buyerEmail,
+    buyerPhone: matter.buyerPhone,
     sellerName: matter.seller.name,
+    transactionRole: 'buyer',
     purchasePrice: matter.purchasePrice,
     financingType: matter.financingType,
     assignedAttorney: matter.assignedAttorney,
     closingDate: matter.key_dates.closing_date,
     specialNotes: matter.specialNotes,
     openTasks: matter.tasks.filter((task) => task.deletedAt == null && task.status !== 'completed').map((task) => task.title),
+    missingInfo: facts.missingInfo,
+    flags: facts.flags,
   })
 }
 
@@ -111,21 +124,37 @@ export type DemoIntakeSummaryFormFields = {
   clientPhone: string
   transactionRole: string
   transactionRoleOther: string
+  buyerType?: string
   matterType: string
   propertyAddress: string
   propertyType: string
   county: string
   targetClosingDate: string
   notes: string
+  propertyTaxEnabled?: boolean
 }
 
 export function buildIntakeSummaryPayloadFromIntakeForm(values: DemoIntakeSummaryFormFields): Record<string, unknown> {
+  const facts = intakeSummaryFactsFromIntakeForm({
+    clientName: values.clientName,
+    clientEmail: values.clientEmail,
+    clientPhone: values.clientPhone,
+    transactionRole: values.transactionRole,
+    buyerType: values.buyerType,
+    matterType: values.matterType,
+    propertyAddress: values.propertyAddress,
+    propertyType: values.propertyType,
+    targetClosingDate: values.targetClosingDate,
+    notes: values.notes,
+    propertyTaxEnabled: values.propertyTaxEnabled,
+  })
   return asSafePayload({
     clientName: values.clientName,
     clientEmail: values.clientEmail,
     clientPhone: values.clientPhone,
     transactionRole: values.transactionRole,
     transactionRoleOther: values.transactionRoleOther,
+    buyerType: values.buyerType,
     matterType: values.matterType,
     propertyAddress: values.propertyAddress,
     propertyType: values.propertyType,
@@ -133,6 +162,8 @@ export function buildIntakeSummaryPayloadFromIntakeForm(values: DemoIntakeSummar
     targetClosingDate: values.targetClosingDate,
     notes: values.notes,
     status: 'intake',
+    missingInfo: facts.missingInfo,
+    flags: facts.flags,
   })
 }
 

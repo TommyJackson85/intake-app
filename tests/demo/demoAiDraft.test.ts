@@ -114,8 +114,8 @@ describe('demo AI Zod validation', () => {
     expect(
       intakeSummaryDraftSchema.safeParse({
         summary: 'Draft',
-        highlights: ['A'],
-        suggestedNextSteps: ['B'],
+        missingInfo: ['Buyer phone is missing.'],
+        flags: ['HOA is marked on this file.'],
       }).success,
     ).toBe(true)
     expect(safeParseDemoAiDraft('intakeSummary', { summary: 12 }).success).toBe(false)

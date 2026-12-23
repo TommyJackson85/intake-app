@@ -59,8 +59,8 @@ export type DemoAiRequest = z.infer<typeof demoAiRequestSchema>
 
 export const intakeSummaryDraftSchema = z.object({
   summary: z.string().min(1).max(800),
-  highlights: z.array(z.string().min(1).max(240)).max(6),
-  suggestedNextSteps: z.array(z.string().min(1).max(240)).max(6),
+  missingInfo: z.array(z.string().min(1).max(240)).max(8),
+  flags: z.array(z.string().min(1).max(240)).max(8),
 })
 
 export const portalStatusDraftSchema = z.object({
