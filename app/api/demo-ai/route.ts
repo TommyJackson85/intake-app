@@ -5,8 +5,8 @@
 
 import { NextResponse } from 'next/server'
 import {
-  DEMO_AI_RATE_LIMIT_MAX,
   consumeDemoAiRateLimit,
+  demoAiRateLimitMax,
   getClientIpFromRequest,
   resolveDemoAiDraft,
 } from '@/lib/demo/demoAiDraft'
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
         status: 429,
         headers: {
           'Retry-After': String(limit.retryAfterSec),
-          'X-RateLimit-Limit': String(DEMO_AI_RATE_LIMIT_MAX),
+          'X-RateLimit-Limit': String(demoAiRateLimitMax()),
           'X-RateLimit-Remaining': '0',
         },
       },
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     {
       status: 200,
       headers: {
-        'X-RateLimit-Limit': String(DEMO_AI_RATE_LIMIT_MAX),
+        'X-RateLimit-Limit': String(demoAiRateLimitMax()),
         'X-RateLimit-Remaining': String(limit.remaining),
       },
     },
