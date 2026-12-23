@@ -16,10 +16,10 @@ export default function DemoArchivedMattersPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', gap: '12px' }}>
         <div>
           <h1 style={{ marginBottom: '6px', fontSize: '32px' }}>Archived Matters</h1>
-          <p style={{ margin: 0, color: '#627c71' }}>
+          <p data-testid="demo-archive-matters-persistence-copy" style={{ margin: 0, color: '#627c71' }}>
             You are viewing archived demo data. Restore brings items back to active lists. Delete permanently removes
-            items from this browser&apos;s demo data. Matter archives persist after refresh — use Reset demo data to
-            restore fixtures.
+            items from this browser&apos;s demo data. Matter archives stay in this browser (localStorage) after refresh.
+            Use Reset demo data to restore the original fixtures.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -30,7 +30,7 @@ export default function DemoArchivedMattersPage() {
 
       <div style={{ background: 'white', borderRadius: '8px', border: '1px solid rgba(94,82,64,0.2)', overflowX: 'auto' }}>
         {rows.length === 0 ? (
-          <div style={{ padding: '20px', color: '#627c71' }}>No archived matters in this demo session.</div>
+          <div style={{ padding: '20px', color: '#627c71' }}>No archived matters in this browser.</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -48,7 +48,7 @@ export default function DemoArchivedMattersPage() {
                   <td style={{ padding: '14px', color: '#134252', fontWeight: 800 }}>{m.file_id}</td>
                   <td style={{ padding: '14px', color: '#627c71', fontWeight: 700 }}>{m.status}</td>
                   <td style={{ padding: '14px', color: '#627c71', fontWeight: 700 }}>
-                    {kind === 'archived' ? 'Archived' : 'Deleted permanently (session)'}
+                    {kind === 'archived' ? 'Archived' : 'Deleted permanently'}
                   </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {m.deletedAt ? new Date(m.deletedAt).toLocaleString() : '—'}
@@ -77,7 +77,7 @@ export default function DemoArchivedMattersPage() {
                         </button>
                       </>
                     ) : (
-                      <span style={{ fontSize: '12px', color: '#627c71' }}>Session-only log entry</span>
+                      <span style={{ fontSize: '12px', color: '#627c71' }}>Activity log clears on refresh</span>
                     )}
                   </td>
                 </tr>

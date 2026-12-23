@@ -320,9 +320,10 @@ export default function DemoIntakesPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', gap: '12px', flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ marginBottom: '6px', fontSize: '32px' }}>Intake / Leads</h1>
-          <p style={{ margin: 0, color: '#627c71' }}>
-            Demo intake leads (saved in this browser session). Open a matter or create a client from any lead. Client
-            submissions update the row. Seeded links use stable tokens (
+          <p data-testid="demo-intakes-persistence-copy" style={{ margin: 0, color: '#627c71' }}>
+            Demo intake leads stay in this browser (localStorage) after refresh. Use Reset demo data to restore the
+            original fixtures. Open a matter or create a client from any lead. Client submissions update the row. Seeded
+            links use stable tokens (
             <code style={{ fontSize: 12 }}>demo-token-seed-002</code> pending,{' '}
             <code style={{ fontSize: 12 }}>demo-token-seed-001</code> submitted) — copy the intake link or open the form
             directly.
