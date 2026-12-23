@@ -19,6 +19,23 @@ describe('demo document classification', () => {
     expect(classifyDemoDocumentFileName('scan.pdf').kind).toBe('unknown')
   })
 
+  it('treats bare contract, title, HOA, and CD file names as weak matches', () => {
+    expect(classifyDemoDocumentFileName('contract.pdf')).toMatchObject({
+      kind: 'purchase_contract',
+      confidence: 'weak',
+    })
+    expect(classifyDemoDocumentFileName('title.pdf')).toMatchObject({ kind: 'title', confidence: 'weak' })
+    expect(classifyDemoDocumentFileName('HOA.pdf')).toMatchObject({ kind: 'estoppel', confidence: 'weak' })
+    expect(classifyDemoDocumentFileName('CD.pdf')).toMatchObject({
+      kind: 'closing_disclosure',
+      confidence: 'weak',
+    })
+    expect(classifyDemoDocumentFileName('Executed Purchase Contract.pdf').confidence).toBe('strong')
+    expect(classifyDemoDocumentFileName('Title Commitment.pdf').confidence).toBe('strong')
+    expect(classifyDemoDocumentFileName('HOA Estoppel.pdf').confidence).toBe('strong')
+    expect(classifyDemoDocumentFileName('Closing Disclosure.pdf').confidence).toBe('strong')
+  })
+
   it('flags a file name that does not match the document request', () => {
     const mismatch = matchDocumentToRequest('Executed Purchase Contract.pdf', photoIdRequest)
     expect(mismatch.status).toBe('mismatch')
@@ -30,5 +47,20 @@ describe('demo document classification', () => {
 
     const unclassified = matchDocumentToRequest('scan.pdf', photoIdRequest)
     expect(unclassified.status).toBe('unclassified')
+  })
+
+  it('labels a weak file name as a possible mismatch even when the request kind agrees', () => {
+    const request = {
+      title: 'Executed purchase contract',
+      description: 'Fully signed purchase agreement.',
+      category: 'Contract' as const,
+    }
+    const weak = matchDocumentToRequest('contract.pdf', request)
+    expect(weak.status).toBe('possible_mismatch')
+    expect(weak.message).toMatch(/Possible mismatch/)
+    expect(weak.message).toMatch(/Purchase contract/)
+
+    const strong = matchDocumentToRequest('Executed Purchase Contract.pdf', request)
+    expect(strong.status).toBe('match')
   })
 })

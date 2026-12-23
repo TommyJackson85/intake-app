@@ -212,6 +212,7 @@ export default function ClientPortalPage() {
               {documentRequestStatus.rows.map((row, idx) => (
                 <div
                   key={row.id}
+                  data-testid={`demo-portal-request-${row.id}`}
                   style={{
                     paddingBottom: idx < documentRequestStatus.rows.length - 1 ? 16 : 0,
                     borderBottom:
