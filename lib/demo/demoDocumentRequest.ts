@@ -154,7 +154,7 @@ export function tryFulfillDemoDocumentRequest(
     matter_id: matter.id,
     name: input.file_name,
     category: request.category,
-    document_subtype: classification.kind === 'unknown' ? undefined : classification.label,
+    document_subtype: classification.confidence === 'strong' ? classification.label : undefined,
     status: 'draft' as const,
     source: CLIENT_PORTAL_DOCUMENT_SOURCE,
     uploaded_by_staff_id: input.uploaded_by_staff_id,

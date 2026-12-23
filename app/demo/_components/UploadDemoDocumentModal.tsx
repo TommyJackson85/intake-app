@@ -3,7 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { DemoDocument } from '@/lib/demo/types'
 import { useDemoStore } from '@/lib/demo/store'
-import { classifyDemoDocumentFileName } from '@/lib/demo/documentClassification'
+import {
+  classifyDemoDocumentFileName,
+  demoDocumentClassificationLabel,
+} from '@/lib/demo/documentClassification'
 
 const CATEGORIES: DemoDocument['category'][] = [
   'Contract',
@@ -274,7 +277,7 @@ export default function UploadDemoDocumentModal({ isOpen, onClose, preferredMatt
                       : '#627c71',
                 }}
               >
-                Classified as {classifyDemoDocumentFileName(name).label}
+                Classified as {demoDocumentClassificationLabel(classifyDemoDocumentFileName(name))}
                 {classifyDemoDocumentFileName(name).category &&
                 classifyDemoDocumentFileName(name).category !== category
                   ? `. File name does not match the selected ${category} category.`

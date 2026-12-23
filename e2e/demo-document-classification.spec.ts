@@ -37,4 +37,52 @@ test.describe('Demo document classification', () => {
     await expect(page.getByTestId('demo-upload-match-docreq-001')).toContainText('Purchase contract')
     await expect(page.getByTestId('demo-document-classification-doc-005')).toContainText('Proof of funds')
   })
+
+  test('labels a bare contract file name as a possible purchase contract', async ({ page }) => {
+    await page.goto('/demo/portal/demo-portal-matter-001')
+    await page.getByRole('button', { name: 'Upload document' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Simulate document upload' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('File name').fill('contract.pdf')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Possible Purchase contract')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Photo ID')
+  })
+
+  test('labels a bare contract file name as a possible mismatch for a contract request', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'lawintake-demo-document-requests-v1',
+        JSON.stringify({
+          v: 1,
+          data: [
+            {
+              id: 'docreq-002',
+              matter_id: 'matter-001',
+              title: 'Executed purchase contract',
+              description: 'Fully signed FAR/BAR contract for the closing file.',
+              category: 'Contract',
+              requested_at: '2026-03-04T10:00:00.000Z',
+              requested_by_staff_id: 'staff-emma-kline',
+              status: 'open',
+              fulfilled_document_id: null,
+              staff_receipt_acknowledged_at: null,
+              staff_receipt_reviewed_by_staff_id: null,
+              staff_receipt_reviewed_document_id: null,
+              staff_follow_up: { status: 'none', note: '', markedById: null, markedByName: null, markedAt: null },
+              lifecycle: { status: 'active', cancelledAt: null, cancelledById: null, cancelledByName: null },
+            },
+          ],
+        }),
+      )
+    })
+    await page.goto('/demo/portal/demo-portal-matter-001')
+    const contractRequest = page.getByTestId('demo-portal-request-docreq-002')
+    await expect(contractRequest.getByRole('button', { name: 'Upload document' })).toBeVisible()
+    await contractRequest.getByRole('button', { name: 'Upload document' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Simulate document upload' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('File name').fill('contract.pdf')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Possible mismatch')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Purchase contract')
+  })
 })

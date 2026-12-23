@@ -13,7 +13,11 @@ import CancelClientDocumentRequestModal from '@/app/demo/_components/CancelClien
 import ReactivateClientDocumentRequestModal from '@/app/demo/_components/ReactivateClientDocumentRequestModal'
 import { getFulfilledRequestDocumentName } from '@/lib/demo/demoDocumentRequest'
 import { buildStaffClientUploadReceiptQueue } from '@/lib/demo/staffClientUploadReceiptQueue'
-import { classifyDemoDocumentFileName, matchDocumentToRequest } from '@/lib/demo/documentClassification'
+import {
+  classifyDemoDocumentFileName,
+  demoDocumentClassificationLabel,
+  matchDocumentToRequest,
+} from '@/lib/demo/documentClassification'
 import { canStaffLinkClientUploadToDocumentRequest } from '@/lib/demo/staffClientUploadRequestLinkRepair'
 import { buildStaffDocumentRequestFollowUpList } from '@/lib/demo/staffDocumentRequestFollowUpList'
 import {
@@ -766,7 +770,7 @@ export default function DemoDocumentsPage() {
                       data-testid={`demo-document-classification-${doc.id}`}
                       style={{ marginTop: 4, fontSize: 12, color: '#627c71', fontWeight: 700 }}
                     >
-                      Classified as {classifyDemoDocumentFileName(doc.name).label}
+                      Classified as {demoDocumentClassificationLabel(classifyDemoDocumentFileName(doc.name))}
                     </div>
                   </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{matter?.file_id ?? doc.matter_id}</td>

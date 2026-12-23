@@ -18,16 +18,19 @@ export type DemoDocumentKind =
   | 'tax'
   | 'unknown'
 
+export type DemoDocumentConfidence = 'strong' | 'weak' | 'none'
+
 export type DemoDocumentClassification = {
   kind: DemoDocumentKind
   label: string
   category: DemoDocument['category'] | null
+  confidence: DemoDocumentConfidence
 }
 
 export type DocumentRequestMatch = {
   file: DemoDocumentClassification
   request: DemoDocumentClassification
-  status: 'match' | 'mismatch' | 'unclassified'
+  status: 'match' | 'mismatch' | 'possible_mismatch' | 'unclassified'
   message: string
 }
 
@@ -63,15 +66,23 @@ const KIND_CATEGORY: Record<Exclude<DemoDocumentKind, 'unknown'>, DemoDocument['
 const RULES: { kind: Exclude<DemoDocumentKind, 'unknown'>; pattern: RegExp }[] = [
   { kind: 'photo_id', pattern: /\b(photo id|driver'?s? license|drivers license|passport|government[- ]issued|identity)\b/i },
   { kind: 'proof_of_funds', pattern: /\b(proof of funds|funds letter|bank letter|bank statement)\b/i },
-  { kind: 'purchase_contract', pattern: /\b(purchase contract|purchase agreement|far\/bar|executed contract|contract)\b/i },
+  { kind: 'purchase_contract', pattern: /\b(purchase contract|purchase agreement|far\/bar|executed contract)\b/i },
   { kind: 'payoff', pattern: /\b(payoff)\b/i },
-  { kind: 'closing_disclosure', pattern: /\b(closing disclosure|settlement statement|alta|hud-?1|cd)\b/i },
-  { kind: 'estoppel', pattern: /\b(estoppel|hoa|condo association)\b/i },
+  { kind: 'closing_disclosure', pattern: /\b(closing disclosure|settlement statement|alta|hud-?1)\b/i },
+  { kind: 'estoppel', pattern: /\b(estoppel|condo association)\b/i },
   { kind: 'survey', pattern: /\b(survey)\b/i },
-  { kind: 'title', pattern: /\b(title commitment|title search|title)\b/i },
+  { kind: 'title', pattern: /\b(title commitment|title search)\b/i },
   { kind: 'deed', pattern: /\b(deed)\b/i },
   { kind: 'insurance', pattern: /\b(insurance|hazard|homeowners)\b/i },
   { kind: 'tax', pattern: /\b(tax bill|property tax|tax notice|assessment)\b/i },
+]
+
+/** Bare contract, title, HOA, and CD tokens are too vague to confirm a document type. */
+const WEAK_RULES: { kind: Exclude<DemoDocumentKind, 'unknown'>; pattern: RegExp }[] = [
+  { kind: 'purchase_contract', pattern: /\bcontract\b/i },
+  { kind: 'closing_disclosure', pattern: /\bcd\b/i },
+  { kind: 'estoppel', pattern: /\bhoa\b/i },
+  { kind: 'title', pattern: /\btitle\b/i },
 ]
 
 function normalizeFileName(value: string): string {
@@ -82,21 +93,39 @@ function normalizeFileName(value: string): string {
     .trim()
 }
 
+function classificationFor(
+  kind: Exclude<DemoDocumentKind, 'unknown'>,
+  confidence: Exclude<DemoDocumentConfidence, 'none'>,
+): DemoDocumentClassification {
+  return { kind, label: KIND_LABEL[kind], category: KIND_CATEGORY[kind], confidence }
+}
+
 export function classifyDemoDocumentText(value: string | null | undefined): DemoDocumentClassification {
   const text = normalizeFileName(value || '')
   if (!text) {
-    return { kind: 'unknown', label: KIND_LABEL.unknown, category: null }
+    return { kind: 'unknown', label: KIND_LABEL.unknown, category: null, confidence: 'none' }
   }
   for (const rule of RULES) {
     if (rule.pattern.test(text)) {
-      return { kind: rule.kind, label: KIND_LABEL[rule.kind], category: KIND_CATEGORY[rule.kind] }
+      return classificationFor(rule.kind, 'strong')
     }
   }
-  return { kind: 'unknown', label: KIND_LABEL.unknown, category: null }
+  for (const rule of WEAK_RULES) {
+    if (rule.pattern.test(text)) {
+      return classificationFor(rule.kind, 'weak')
+    }
+  }
+  return { kind: 'unknown', label: KIND_LABEL.unknown, category: null, confidence: 'none' }
 }
 
 export function classifyDemoDocumentFileName(fileName: string | null | undefined): DemoDocumentClassification {
   return classifyDemoDocumentText(fileName)
+}
+
+export function demoDocumentClassificationLabel(classification: DemoDocumentClassification): string {
+  if (classification.kind === 'unknown') return KIND_LABEL.unknown
+  if (classification.confidence === 'weak') return `Possible ${classification.label}`
+  return classification.label
 }
 
 export function classifyDemoDocumentRequest(
@@ -104,7 +133,7 @@ export function classifyDemoDocumentRequest(
 ): DemoDocumentClassification {
   const fromText = classifyDemoDocumentText(`${request.title} ${request.description || ''}`)
   if (fromText.kind !== 'unknown') return fromText
-  return { kind: 'unknown', label: KIND_LABEL.unknown, category: request.category }
+  return { kind: 'unknown', label: KIND_LABEL.unknown, category: request.category, confidence: 'none' }
 }
 
 export function matchDocumentToRequest(
@@ -128,7 +157,7 @@ export function matchDocumentToRequest(
       file,
       request: requestClass,
       status: 'mismatch',
-      message: `This file name looks like ${file.label}. The request asks for ${requestClass.label}.`,
+      message: `This file name looks like ${demoDocumentClassificationLabel(file)}. The request asks for ${requestClass.label}.`,
     }
   }
 
@@ -137,7 +166,16 @@ export function matchDocumentToRequest(
       file,
       request: requestClass,
       status: 'mismatch',
-      message: `This file name looks like ${file.label}. The request is filed under ${request.category}.`,
+      message: `This file name looks like ${demoDocumentClassificationLabel(file)}. The request is filed under ${request.category}.`,
+    }
+  }
+
+  if (file.confidence === 'weak' || requestClass.confidence === 'weak') {
+    return {
+      file,
+      request: requestClass,
+      status: 'possible_mismatch',
+      message: `Possible mismatch: “${fileName.trim()}” only suggests ${file.label}. Confirm the document before treating it as ${request.title}.`,
     }
   }
 
