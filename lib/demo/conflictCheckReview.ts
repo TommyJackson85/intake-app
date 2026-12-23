@@ -87,6 +87,14 @@ export function conflictCheckReviewStatusLabel(status: DemoConflictCheckReviewSt
   }
 }
 
+/** Same clear statuses that unlock Open as matter and Create client record. */
+export function intakeConflictCheckAllowsWorkflow(
+  status: DemoConflictCheckStatus | null | undefined,
+): boolean {
+  const gate = status ?? 'pending'
+  return gate === 'clear' || gate === 'confirmed_no_conflict'
+}
+
 export function conflictCheckGateStatusLabel(status: DemoConflictCheckStatus): string {
   switch (status) {
     case 'pending':
