@@ -4081,7 +4081,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
           {activeTab === 'Condo Diligence' && showCondoDiligenceTab && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 12, color: '#627c71' }}>
-                Demo only — checklist and notes are metadata in this session (persisted locally for demo).
+                Demo only — checklist and notes stay in this browser (localStorage).
               </div>
               {!condoDiligence ? (
                 <div style={{ color: '#627c71' }}>Loading condo diligence…</div>

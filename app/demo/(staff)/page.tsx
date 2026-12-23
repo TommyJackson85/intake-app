@@ -181,7 +181,7 @@ function DemoPageContent() {
           <p style={{ margin: 0, color: '#627c71', fontSize: '14px' }}>Your worklist and key dates for the next 7 days.</p>
           <p style={{ margin: '10px 0 0', color: '#627c71', fontSize: '13px', maxWidth: '52rem', lineHeight: 1.55 }}>
             <strong style={{ color: '#134252' }}>New intake link</strong> captures a lead and optional pseudo-send (saved under Intake / Leads).
-            <strong style={{ color: '#134252' }}> New matter</strong> opens a file directly in this demo session. Use the table for a quick
+            <strong style={{ color: '#134252' }}> New matter</strong> opens a file directly in this browser (localStorage). Use the table for a quick
             snapshot; <strong style={{ color: '#134252' }}>full workspace</strong> covers documents, missing-doc requests, client portal, and
             compliance (FinCEN / condo).
           </p>
@@ -214,7 +214,7 @@ function DemoPageContent() {
           }}
         >
           <div>
-            <strong>Demo mode:</strong> matter created in this browser (persists after refresh).{' '}
+            <strong>Demo mode:</strong> matter created in this browser (localStorage) and kept after refresh.{' '}
             <Link href="/auth/signup" style={{ color: '#208096', fontWeight: 800, textDecoration: 'none' }}>
               Sign up to create real matters.
             </Link>
@@ -244,7 +244,7 @@ function DemoPageContent() {
             <Link href="/demo/intakes" style={{ color: '#208096', fontWeight: 800, textDecoration: 'none' }}>
               Intake / Leads
             </Link>{' '}
-            (this browser session). Use &quot;Send and save (Demo)&quot; for a pseudo-email or &quot;Generate intake link and save (Demo)&quot; for link-only.{' '}
+            (this browser, localStorage). Use &quot;Send and save (Demo)&quot; for a pseudo-email or &quot;Generate intake link and save (Demo)&quot; for link-only.{' '}
             <Link href="/auth/signup" style={{ color: '#208096', fontWeight: 800, textDecoration: 'none' }}>
               Sign up for real intakes.
             </Link>

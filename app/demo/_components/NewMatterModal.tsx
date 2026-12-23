@@ -385,7 +385,7 @@ export default function NewMatterModal({
           <div>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#134252', marginBottom: '2px' }}>Create matter</div>
             <div style={{ color: '#627c71', fontSize: '13px' }}>
-              Demo only — creates a local in-memory matter record.
+              Demo only — creates a matter in this browser (localStorage).
               {initialValues ? ' — fields prefilled from intake (edit as needed).' : ''}
             </div>
           </div>
