@@ -23,6 +23,8 @@ const stashRoot = path.join(root, '.github-pages-export-stash')
  * Paths that block `output: 'export'` or cannot produce static HTML without
  * request-time params / a Node server. Relative to repo root.
  */
+const MATTER_DETAIL_PAGE = 'app/demo/(staff)/matters/[id]/page.tsx'
+
 const EXPORT_INCOMPATIBLE_PATHS = [
   // Route handlers / API (no Node server on GitHub Pages)
   'app/api',
@@ -131,6 +133,25 @@ function assertExportArtifacts() {
   }
 }
 
+/** Static export cannot serve browser-created matter ids, so close dynamic params for that build only. */
+function closeMatterDetailDynamicParams() {
+  const pagePath = path.join(root, MATTER_DETAIL_PAGE)
+  const source = fs.readFileSync(pagePath, 'utf8')
+  const next = source.replace('export const dynamicParams = true', 'export const dynamicParams = false')
+  if (next === source) {
+    throw new Error(`Could not close dynamicParams in ${MATTER_DETAIL_PAGE} for static export.`)
+  }
+  fs.writeFileSync(pagePath, next)
+}
+
+function restoreMatterDetailDynamicParams() {
+  const pagePath = path.join(root, MATTER_DETAIL_PAGE)
+  if (!fs.existsSync(pagePath)) return
+  const source = fs.readFileSync(pagePath, 'utf8')
+  const next = source.replace('export const dynamicParams = false', 'export const dynamicParams = true')
+  if (next !== source) fs.writeFileSync(pagePath, next)
+}
+
 function runBuild() {
   const result = spawnSync('npx', ['next', 'build'], {
     cwd: root,
@@ -158,6 +179,7 @@ function main() {
         console.log(`Stashed for static export: ${relPath}`)
       }
     }
+    closeMatterDetailDynamicParams()
     console.log('\nBuilding GitHub Pages static export (GITHUB_PAGES=true, basePath=/intake-app)…\n')
     runBuild()
     assertExportArtifacts()
@@ -166,6 +188,7 @@ function main() {
     console.error(err instanceof Error ? err.message : err)
     process.exitCode = 1
   } finally {
+    restoreMatterDetailDynamicParams()
     restoreStash()
     if (stashed.length) {
       console.log(`Restored ${stashed.length} stashed path(s).`)

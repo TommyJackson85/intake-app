@@ -1,0 +1,58 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+
+import DemoMattersFallback from '@/components/demo/DemoMattersFallback'
+import { findDemoMatterDetailInStore } from '@/lib/demo/demoMatterDetailRoutes'
+import { buildDemoMatterNotFoundCopy } from '@/lib/demo/demoMattersFallback'
+import { readDemoMattersFromStorage, useDemoStore } from '@/lib/demo/store'
+
+import DemoMatterDetailRedirect from './DemoMatterDetailRedirect'
+
+type DemoMatterDetailStoreLookupProps = {
+  routeId: string
+}
+
+/**
+ * Resolve a non-seed detail URL from the browser store.
+ * The first paint waits for localStorage so a matter created in this browser
+ * is not treated as missing before hydration.
+ */
+export default function DemoMatterDetailStoreLookup({ routeId }: DemoMatterDetailStoreLookupProps) {
+  const { matters } = useDemoStore()
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    setReady(true)
+  }, [])
+
+  if (!ready) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="demo-matter-detail-lookup"
+        style={{
+          background: 'white',
+          border: '1px solid rgba(94,82,64,0.2)',
+          borderRadius: '8px',
+          padding: '20px',
+          color: '#627c71',
+        }}
+      >
+        Opening matter
+      </div>
+    )
+  }
+
+  const matter = findDemoMatterDetailInStore(routeId, readDemoMattersFromStorage(), matters)
+  if (!matter) {
+    return (
+      <div style={{ padding: '8px 0' }}>
+        <DemoMattersFallback copy={buildDemoMatterNotFoundCopy({ attemptedRef: routeId })} />
+      </div>
+    )
+  }
+
+  return <DemoMatterDetailRedirect fileId={matter.file_id} />
+}

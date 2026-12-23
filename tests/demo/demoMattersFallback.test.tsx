@@ -29,6 +29,11 @@ describe('demoMattersFallback helpers', () => {
     expect(shouldNotFoundDemoMatterParam('FL-2026-001', findDemoMatterByDetailParam)).toBe(false)
   })
 
+  it('does not treat a browser-created file id as a seed miss by itself', () => {
+    expect(shouldNotFoundDemoMatterParam('FL-2026-010', findDemoMatterByDetailParam)).toBe(true)
+    expect(shouldNotFoundDemoMatterParam('FL-2026-010', () => ({ id: 'matter-created-010' }))).toBe(false)
+  })
+
   it('sanitizes unsafe refs out of user-facing copy', () => {
     expect(sanitizeDemoMatterRefForDisplay('FL-2026-001')).toBe('FL-2026-001')
     expect(sanitizeDemoMatterRefForDisplay('../../../etc/passwd')).toBeNull()

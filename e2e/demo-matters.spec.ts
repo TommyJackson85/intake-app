@@ -14,10 +14,12 @@ test.describe('Demo matters journey', () => {
     // Clear demo localStorage so list starts from seed fixtures.
     await page.addInitScript(() => {
       try {
+        if (sessionStorage.getItem('lawintake-demo-e2e-ready') === '1') return
         const keys = Object.keys(localStorage).filter((k) => k.startsWith('lawintake-demo-'))
         for (const key of keys) localStorage.removeItem(key)
         const sessionKeys = Object.keys(sessionStorage).filter((k) => k.startsWith('lawintake-demo-'))
         for (const key of sessionKeys) sessionStorage.removeItem(key)
+        sessionStorage.setItem('lawintake-demo-e2e-ready', '1')
       } catch {
         /* ignore */
       }
@@ -77,11 +79,31 @@ test.describe('Demo matters journey', () => {
 
   test('loads an invalid matter detail URL with not-found recovery', async ({ page }) => {
     await page.goto(`/demo/matters/${INVALID_FILE_ID}`)
-    await expect(page.getByTestId('demo-page-not-found')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expect(page.getByTestId('demo-matters-not-found')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Matter not found' })).toBeVisible()
     await page.getByTestId('demo-matters-recovery-link').click()
     await expect(page).toHaveURL(/\/demo\/matters/)
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()
+  })
+
+  test('opens a browser-created matter detail URL from the store', async ({ page }) => {
+    await page.goto('/demo/matters')
+    await expect(page.getByTestId('demo-matters-page')).toBeVisible()
+    await page.getByRole('button', { name: 'Create new matter' }).click()
+    const dialog = page.getByTestId('demo-new-matter-dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toHaveCount(0)
+    await page.getByTestId('demo-matters-search').fill('FL-2026-010')
+    await expect(page.getByTestId('demo-matters-row-FL-2026-010')).toBeVisible()
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem('lawintake-demo-matters-v1') ?? ''))
+      .toContain('FL-2026-010')
+
+    await page.goto('/demo/matters/FL-2026-010')
+    await expect(page).toHaveURL(/\/demo\/matters\?matter=FL-2026-010/)
+    await expect(page.getByTestId('demo-matter-detail-dialog')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByTestId('demo-matter-detail-dialog')).toContainText('FL-2026-010')
   })
 
   test('row actions menu and archive confirm close with Escape', async ({ page }) => {
