@@ -8,7 +8,7 @@ import {
   formatDemoClosingDate,
   isClosingWithinNextDays,
   localYmd,
-  refreshLegacySeedMatterDates,
+  refreshStaleSeedDates,
   shiftDemoSeedDateString,
   shiftDemoSeedDates,
 } from '@/lib/demo/demoSeedDates'
@@ -64,12 +64,9 @@ describe('demo seed dates', () => {
 
   it('refreshes a stored seed matter that still has the legacy frozen closing date', () => {
     const fresh = DEMO_MATTERS.find((matter) => matter.id === 'matter-001')!
-    const stored = {
-      ...fresh,
-      key_dates: { ...fresh.key_dates, closing_date: '2026-03-28' },
-      fileOpenedDate: '2026-03-04',
-    }
-    const refreshed = refreshLegacySeedMatterDates(stored, fresh)
+    const stored = shiftDemoSeedDates(fresh, -demoSeedDayOffset())
+    expect(stored.key_dates.closing_date).toBe('2026-03-28')
+    const refreshed = refreshStaleSeedDates(stored, fresh)
     expect(refreshed.key_dates?.closing_date).toBe(fresh.key_dates.closing_date)
     expect(refreshed.fileOpenedDate).toBe(fresh.fileOpenedDate)
 
@@ -77,7 +74,16 @@ describe('demo seed dates', () => {
       ...fresh,
       key_dates: { ...fresh.key_dates, closing_date: '2026-12-01' },
     }
-    expect(refreshLegacySeedMatterDates(edited, fresh).key_dates?.closing_date).toBe('2026-12-01')
+    expect(refreshStaleSeedDates(edited, fresh).key_dates?.closing_date).toBe('2026-12-01')
+  })
+
+  it('refreshes seed dates that were saved on the previous day', () => {
+    const fresh = DEMO_MATTERS.find((matter) => matter.id === 'matter-001')!
+    const storedYesterday = shiftDemoSeedDates(fresh, -1)
+    const refreshed = refreshStaleSeedDates(storedYesterday, fresh)
+    expect(refreshed.key_dates.closing_date).toBe(fresh.key_dates.closing_date)
+    expect(refreshed.fileOpenedDate).toBe(fresh.fileOpenedDate)
+    expect(refreshStaleSeedDates(fresh, fresh).key_dates.closing_date).toBe(fresh.key_dates.closing_date)
   })
 })
 

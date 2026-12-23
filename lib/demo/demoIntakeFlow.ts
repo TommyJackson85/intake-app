@@ -33,6 +33,21 @@ export function effectiveIntakeSnapshot(lead: DemoIntakeLead): DemoIntakeSnapsho
   return lead.submittedIntake ?? lead.intake
 }
 
+/** Stored leads win on id collision; seed fills any intake leads missing from storage. */
+export function mergeStoredIntakeLeadsWithSeed(
+  stored: DemoIntakeLead[],
+  seed: DemoIntakeLead[],
+): DemoIntakeLead[] {
+  const map = new Map<string, DemoIntakeLead>()
+  for (const lead of seed) {
+    if (lead != null && typeof lead.id === 'string') map.set(lead.id, lead)
+  }
+  for (const lead of stored) {
+    if (lead != null && typeof lead.id === 'string') map.set(lead.id, lead)
+  }
+  return Array.from(map.values())
+}
+
 /** Values for the demo  modal (all editable by the lawyer) */
 export type DemoNewMatterInitialValues = {
   matterType: string
