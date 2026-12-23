@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
+import { intakeConflictCheckAllowsWorkflow } from '@/lib/demo/conflictCheckReview'
 import { effectiveIntakeSnapshot } from '@/lib/demo/demoIntakeFlow'
 import type { DemoConflictCheckStatus, DemoIntakeLead } from '@/lib/demo/types'
 
@@ -103,8 +104,7 @@ function WorkflowCell({
         </span>
       ) : (
         (() => {
-          const ccs = lead.conflict_check_status ?? 'pending'
-          const canOpen = ccs === 'clear' || ccs === 'confirmed_no_conflict'
+          const canOpen = intakeConflictCheckAllowsWorkflow(lead.conflict_check_status)
           return (
             <div>
               <button
@@ -141,25 +141,37 @@ function WorkflowCell({
           </Link>
         </span>
       ) : (
-        <button
-          type="button"
-          disabled={clientBusy}
-          onClick={() => onCreateClient(lead)}
-          style={{
-            padding: '6px 10px',
-            borderRadius: 6,
-            border: '1px solid #208096',
-            background: 'white',
-            color: '#208096',
-            fontWeight: 800,
-            fontSize: 12,
-            cursor: clientBusy ? 'not-allowed' : 'pointer',
-            opacity: clientBusy ? 0.65 : 1,
-            textAlign: 'left',
-          }}
-        >
-          {clientBusy ? 'Creating…' : 'Create client record'}
-        </button>
+        (() => {
+          const canCreate = intakeConflictCheckAllowsWorkflow(lead.conflict_check_status)
+          const disabled = clientBusy || !canCreate
+          return (
+            <div>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onCreateClient(lead)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 6,
+                  border: canCreate ? '1px solid #208096' : '1px solid rgba(94,82,64,0.2)',
+                  background: canCreate ? 'white' : '#f5f5f5',
+                  color: canCreate ? '#208096' : '#999',
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                  opacity: clientBusy ? 0.65 : 1,
+                  textAlign: 'left',
+                }}
+                title={canCreate ? 'Create a client record from this intake' : 'Complete conflict check first'}
+              >
+                {clientBusy ? 'Creating…' : 'Create client record'}
+              </button>
+              {!canCreate && (
+                <div style={{ fontSize: 10, color: '#b45309', marginTop: 3 }}>Complete conflict check first</div>
+              )}
+            </div>
+          )
+        })()
       )}
     </div>
   )

@@ -17,6 +17,7 @@ import {
   getConflictCheckMemoGeneratedAt,
   getConflictCheckMemoHistoryItem,
   getIntakeConflictCheckMemoHistory,
+  intakeConflictCheckAllowsWorkflow,
   normalizeConflictCheckReview,
   runConflictCheckScreening,
   type ConflictCheckReviewDraft,
@@ -234,6 +235,10 @@ export default function DemoIntakesPage() {
         showToast('A matter is already linked to this intake.', 'err')
         return
       }
+      if (!intakeConflictCheckAllowsWorkflow(lead.conflict_check_status)) {
+        showToast('Complete conflict check first.', 'err')
+        return
+      }
       setMatterPreset(mapIntakeLeadToNewMatterInitialValues(lead))
       setMatterLeadId(lead.id)
       setNextMatterFileId(getNextDemoFileId(matters.map((m) => m.file_id)))
@@ -268,6 +273,10 @@ export default function DemoIntakesPage() {
 
   const createClientFromLead = useCallback(
     (lead: DemoIntakeLead) => {
+      if (!intakeConflictCheckAllowsWorkflow(lead.conflict_check_status)) {
+        showToast('Complete conflict check first.', 'err')
+        return
+      }
       setClientBusyLeadId(lead.id)
       try {
         const input = mapIntakeLeadToClientCreateInput(lead)
@@ -289,7 +298,7 @@ export default function DemoIntakesPage() {
         setClientBusyLeadId(null)
       }
     },
-    [createDemoClientIfNotExists, patchIntakeLead, showToast]
+    [createDemoClientIfNotExists, patchIntakeLead, showToast],
   )
 
   const sortedLeads = useMemo(
