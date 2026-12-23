@@ -13,11 +13,12 @@ import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentR
 import { matchDocumentToRequest } from '@/lib/demo/documentClassification'
 import { useDemoStore } from '@/lib/demo/store'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
+import { portalWireFraudWarningText } from '@/lib/demo/portalWireFraudWarning'
 
 export default function ClientPortalPage() {
   const params = useParams()
   const token = typeof params.token === 'string' ? params.token : ''
-  const { matters, documentRequests, documents, fulfillDemoDocumentRequest } = useDemoStore()
+  const { matters, documentRequests, documents, fulfillDemoDocumentRequest, demoFirm } = useDemoStore()
   const [fulfillRequestId, setFulfillRequestId] = useState<string | null>(null)
   const [fulfillFileName, setFulfillFileName] = useState('')
   const [fulfillError, setFulfillError] = useState<string | null>(null)
@@ -124,6 +125,23 @@ export default function ClientPortalPage() {
 
       {/* Content */}
       <div style={{ maxWidth: 600, margin: '0 auto', padding: 24 }}>
+        <div
+          data-testid="demo-portal-wire-fraud-warning"
+          style={{
+            background: '#fff7ed',
+            border: '1px solid #fdba74',
+            borderRadius: 12,
+            padding: '16px 18px',
+            marginBottom: 16,
+            color: '#9a3412',
+            fontSize: 14,
+            lineHeight: 1.5,
+          }}
+        >
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>Wire-fraud warning</div>
+          <p style={{ margin: 0 }}>{portalWireFraudWarningText(demoFirm.phone)}</p>
+        </div>
+
         {/* Current status card */}
         <div style={{
           background: 'white',
