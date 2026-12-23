@@ -12,9 +12,9 @@ export default function DemoClientsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px', gap: '12px', flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: '32px', marginBottom: '6px' }}>Clients</h1>
-          <p style={{ margin: 0, color: '#627c71', fontSize: '12px' }}>
-            Demo mode: client archives are session-only and clear on refresh. Matter/document demo edits persist until
-            you use Reset demo data.
+          <p data-testid="demo-clients-persistence-copy" style={{ margin: 0, color: '#627c71', fontSize: '12px' }}>
+            Demo mode: client edits and archives stay in this browser (localStorage) after refresh. Use Reset demo data
+            to restore the original fixtures.
           </p>
         </div>
         <Link
@@ -85,7 +85,7 @@ export default function DemoClientsPage() {
                       type="button"
                       onClick={() => {
                         const ok = window.confirm(
-                          'Archive this client? In demo mode this only hides it for this session and resets on refresh.'
+                          'Archive this client? In demo mode it stays archived in this browser after refresh. Use Reset demo data to restore fixtures.'
                         )
                         if (ok) archiveClient(client.id)
                       }}
@@ -110,7 +110,7 @@ export default function DemoClientsPage() {
       </div>
       {archivedClients.length > 0 && (
         <p style={{ marginTop: '10px', fontSize: '12px', color: '#627c71' }}>
-          {archivedClients.length} client(s) archived in this demo session.{' '}
+          {archivedClients.length} client(s) archived in this browser.{' '}
           <Link href="/demo/archive/clients" style={{ color: '#208096' }}>
             View Archive
           </Link>

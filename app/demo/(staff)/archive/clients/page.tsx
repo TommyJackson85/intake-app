@@ -15,9 +15,9 @@ export default function DemoArchivedClientsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', gap: '12px' }}>
         <div>
           <h1 style={{ marginBottom: '6px', fontSize: '32px' }}>Archived Clients</h1>
-          <p style={{ margin: 0, color: '#627c71' }}>
-            You are viewing archived demo clients. Client archives are session-only and clear on refresh. Use Reset
-            demo data to restore persisted matter/document fixtures.
+          <p data-testid="demo-archive-clients-persistence-copy" style={{ margin: 0, color: '#627c71' }}>
+            You are viewing archived demo clients. Archives stay in this browser (localStorage) after refresh. Use Reset
+            demo data to restore the original fixtures.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -28,7 +28,7 @@ export default function DemoArchivedClientsPage() {
 
       <div style={{ background: 'white', borderRadius: '8px', border: '1px solid rgba(94,82,64,0.2)', overflowX: 'auto' }}>
         {rows.length === 0 ? (
-          <div style={{ padding: '20px', color: '#627c71' }}>No archived clients in this demo session.</div>
+          <div style={{ padding: '20px', color: '#627c71' }}>No archived clients in this browser.</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -46,7 +46,7 @@ export default function DemoArchivedClientsPage() {
                   <td style={{ padding: '14px', color: '#134252', fontWeight: 800 }}>{c.full_name}</td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{c.email}</td>
                   <td style={{ padding: '14px', color: '#627c71', fontWeight: 700 }}>
-                    {kind === 'archived' ? 'Archived' : 'Deleted permanently (session)'}
+                    {kind === 'archived' ? 'Archived' : 'Deleted permanently'}
                   </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {c.deletedAt ? new Date(c.deletedAt).toLocaleString() : '—'}
@@ -65,7 +65,7 @@ export default function DemoArchivedClientsPage() {
                           type="button"
                           onClick={() => {
                             const ok = window.confirm(
-                              'In demo mode, this removes the client from this session only. All demo data returns on full page refresh.'
+                              'In demo mode, this removes the client from this browser\'s demo data. Seeded clients can return after refresh. Use Reset demo data to fully restore fixtures.'
                             )
                             if (ok) permanentlyDeleteClient(c.id)
                           }}
@@ -75,7 +75,7 @@ export default function DemoArchivedClientsPage() {
                         </button>
                       </>
                     ) : (
-                      <span style={{ fontSize: '12px', color: '#627c71' }}>Session-only log entry</span>
+                      <span style={{ fontSize: '12px', color: '#627c71' }}>Activity log clears on refresh</span>
                     )}
                   </td>
                 </tr>

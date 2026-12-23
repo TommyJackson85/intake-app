@@ -155,8 +155,9 @@ function RegisterFirmContent() {
         >
           Explore demo
         </Link>
-        <p style={{ fontSize: '12px', color: '#999', marginTop: '8px', marginBottom: 0 }}>
-          In-memory demo data only. It resets on full page refresh.
+        <p data-testid="register-firm-demo-persistence-copy" style={{ fontSize: '12px', color: '#999', marginTop: '8px', marginBottom: 0 }}>
+          Demo edits stay in this browser (localStorage) after refresh. Use Reset demo data to restore the original
+          fixtures.
         </p>
       </div>
 
