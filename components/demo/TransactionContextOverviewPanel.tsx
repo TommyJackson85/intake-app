@@ -10,7 +10,16 @@ import {
 } from '@/lib/demo/transactionContext'
 
 type Props = {
-  matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates' | 'transactionContext'>
+  matter: Pick<
+    DemoMatter,
+    | 'id'
+    | 'status'
+    | 'tasks'
+    | 'key_dates'
+    | 'transactionContext'
+    | 'wireInstructionPhoneVerifiedAt'
+    | 'wireInstructionPhoneVerifiedByStaffId'
+  >
   documentRequests?: readonly DemoDocumentRequest[]
 }
 

@@ -352,6 +352,12 @@ export type DemoMatter = {
    * Absent on older persisted matters — normalize before use.
    */
   transactionContext?: DemoTransactionContext
+  /**
+   * Staff record that wire instructions were verified by calling a known phone number.
+   * Absent on older persisted matters. Cleared-to-close readiness stays blocked until both are set.
+   */
+  wireInstructionPhoneVerifiedAt?: string | null
+  wireInstructionPhoneVerifiedByStaffId?: string | null
 
   key_dates: {
     effective_date: string

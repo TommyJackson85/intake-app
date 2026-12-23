@@ -32,6 +32,7 @@ describe('matter closing readiness', () => {
     expect(readiness.why.join(' ')).toMatch(/Request payoff from seller lender is in progress/)
     expect(readiness.why.join(' ')).toMatch(/Prepare Closing Disclosure\/ALTA is in progress/)
     expect(readiness.why.join(' ')).toMatch(/1 client document request still open/)
+    expect(readiness.why).toContain('Wire instructions have not been verified by phone')
     expect(readiness.message).toMatch(/not cleared to close/i)
   })
 
@@ -46,11 +47,13 @@ describe('matter closing readiness', () => {
     expect(portal.currentLabel).not.toBe(matter.status)
   })
 
-  it('returns cleared to close only when the checklist, date, and requests agree', () => {
+  it('returns cleared to close only when the checklist, date, requests, and phone verification agree', () => {
     const matter: DemoMatter = {
       ...matterById('matter-001'),
       status: 'Title Search',
       tasks: completedTasks(),
+      wireInstructionPhoneVerifiedAt: '2026-12-23T15:30:00.000Z',
+      wireInstructionPhoneVerifiedByStaffId: 'staff-katherine-ruiz',
     }
     const readiness = buildMatterClosingReadiness(matter, [])
     expect(readiness.stage).toBe('Title Search')
@@ -59,11 +62,25 @@ describe('matter closing readiness', () => {
     expect(readiness.why).toEqual([])
   })
 
+  it('keeps Cleared to Close off until wire instructions are verified by phone', () => {
+    const matter: DemoMatter = {
+      ...matterById('matter-001'),
+      status: 'Title Search',
+      tasks: completedTasks(),
+    }
+    const readiness = buildMatterClosingReadiness(matter, [])
+    expect(readiness.clearedToClose).toBe(false)
+    expect(readiness.label).toBe('Not cleared to close')
+    expect(readiness.why).toEqual(['Wire instructions have not been verified by phone'])
+  })
+
   it('keeps Cleared to Close off while a client document request is still open', () => {
     const matter: DemoMatter = {
       ...matterById('matter-001'),
       status: 'Cleared to Close',
       tasks: completedTasks(),
+      wireInstructionPhoneVerifiedAt: '2026-12-23T15:30:00.000Z',
+      wireInstructionPhoneVerifiedByStaffId: 'staff-katherine-ruiz',
     }
     const openRequest = demoSeedData.documentRequests.find((request) => request.id === 'docreq-001') as DemoDocumentRequest
     const readiness = buildMatterClosingReadiness(matter, [openRequest])

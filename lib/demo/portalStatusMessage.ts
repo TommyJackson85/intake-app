@@ -34,6 +34,7 @@ function clientSafePendingItem(reason: string, openDocumentRequestCount: number)
   if (/title search/i.test(reason)) return 'Title search is still in progress.'
   if (/municipal/i.test(reason)) return 'A local records search is still in progress.'
   if (/executed contract/i.test(reason)) return 'The signed contract is still being collected.'
+  if (/wire instructions/i.test(reason)) return 'Your firm is still confirming closing payment instructions.'
   if (/schedule signing is already completed/i.test(reason)) return null
   return 'Your firm is still working through a closing step.'
 }

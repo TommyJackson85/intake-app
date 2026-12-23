@@ -31,6 +31,9 @@ test.describe('Demo matter stage and closing readiness', () => {
     await expect(page.getByTestId('matter-readiness-items')).toContainText('Request payoff from seller lender is in progress')
     await expect(page.getByTestId('matter-readiness-items')).toContainText('Prepare Closing Disclosure/ALTA is in progress')
     await expect(page.getByTestId('matter-readiness-items')).toContainText('1 client document request still open')
+    await expect(page.getByTestId('matter-readiness-items')).toContainText(
+      'Wire instructions have not been verified by phone',
+    )
     await expect(page.getByTestId('matter-readiness-status')).not.toHaveText('Information incomplete')
   })
 
