@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useDemoStore } from '@/lib/demo/store'
+import { demoMatterDisplayLabel } from '@/lib/demo/demoMatterLabel'
 
 function kindBadge(kind: string) {
   if (kind === 'closing') return { bg: '#e8f5f0', fg: '#208096' }
@@ -11,7 +12,7 @@ function kindBadge(kind: string) {
 }
 
 export default function DemoCalendarPage() {
-  const { calendarEvents, staff, matters } = useDemoStore()
+  const { calendarEvents, staff, matters, archivedMatters } = useDemoStore()
 
   const events = useMemo(
     () => [...calendarEvents].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
@@ -38,7 +39,6 @@ export default function DemoCalendarPage() {
           </thead>
           <tbody>
             {events.map((evt) => {
-              const matter = matters.find((m) => m.id === evt.matter_id)
               const assigned = staff.find((s) => s.id === evt.assigned_staff_id)
               const badge = kindBadge(evt.kind)
               return (
@@ -64,7 +64,9 @@ export default function DemoCalendarPage() {
                       </span>
                     </div>
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71' }}>{matter?.file_id ?? evt.matter_id}</td>
+                  <td style={{ padding: '14px', color: '#627c71' }}>
+                    {demoMatterDisplayLabel(evt.matter_id, matters, archivedMatters)}
+                  </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{assigned?.full_name ?? 'Unassigned'}</td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{evt.location}</td>
                 </tr>

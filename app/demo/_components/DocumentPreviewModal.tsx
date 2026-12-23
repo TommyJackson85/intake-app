@@ -8,6 +8,7 @@ import {
   resolveEngagementLetterPreview,
 } from '@/lib/demo/engagementLetterPreview'
 import { buildPreviewSourceLabel, buildPreviewTitle } from '@/lib/demo/documentPreviewPresentation'
+import { demoMatterDisplayLabel, findDemoMatterByRef } from '@/lib/demo/demoMatterLabel'
 import {
   isCondoDiligenceInternalSummaryDocument,
   isCondoDiligenceReviewMemoDocument,
@@ -17,6 +18,7 @@ import { isGeneratedInternalConflictCheckMemo } from '@/lib/demo/conflictCheckRe
 type DocumentPreviewModalProps = {
   previewDocument: DemoDocument | null
   matters: DemoMatter[]
+  archivedMatters?: DemoMatter[]
   staff: DemoStaffProfile[]
   fulfilledRequest: DemoDocumentRequest | null
   onClose: () => void
@@ -27,6 +29,7 @@ type DocumentPreviewModalProps = {
 export default function DocumentPreviewModal({
   previewDocument,
   matters,
+  archivedMatters = [],
   staff,
   fulfilledRequest,
   onClose,
@@ -70,9 +73,9 @@ export default function DocumentPreviewModal({
 
   if (!previewDocument) return null
 
-  const matter = matters.find((m) => m.id === previewDocument.matter_id)
+  const matter = findDemoMatterByRef(previewDocument.matter_id, matters, archivedMatters)?.matter
   const uploadedBy = staff.find((s) => s.id === previewDocument.uploaded_by_staff_id)
-  const matterLabel = matter?.file_id ?? previewDocument.matter_id
+  const matterLabel = demoMatterDisplayLabel(previewDocument.matter_id, matters, archivedMatters)
   const matterAddress = matter?.property.address ?? 'Address not available'
   const uploadedByLabel = uploadedBy?.full_name ?? previewDocument.uploaded_by_staff_id
   const subtypeLabel = previewDocument.document_subtype ?? 'General filing'

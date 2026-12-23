@@ -353,6 +353,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     condoDiligenceActivities,
     staff,
     matters,
+    archivedMatters,
     clients,
     intakeLeads,
     patchIntakeLead,
@@ -8135,6 +8136,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
               previewDocumentId ? matterDocuments.find((d) => d.id === previewDocumentId) ?? null : null
             }
             matters={matters}
+            archivedMatters={archivedMatters}
             staff={staff}
             fulfilledRequest={
               previewDocumentId

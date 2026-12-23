@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useDemoStore } from '@/lib/demo/store'
+import { demoMatterDisplayLabel } from '@/lib/demo/demoMatterLabel'
 import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentModal'
 import RequestDemoDocumentModal from '@/app/demo/_components/RequestDemoDocumentModal'
 import DocumentPreviewModal from '@/app/demo/_components/DocumentPreviewModal'
@@ -52,6 +53,7 @@ export default function DemoDocumentsPage() {
     documents,
     documentRequests,
     matters,
+    archivedMatters,
     staff,
     acknowledgeClientUploadReceipt,
     markDocumentRequestNeedsFollowUp,
@@ -208,6 +210,7 @@ export default function DemoDocumentsPage() {
       <DocumentPreviewModal
         previewDocument={previewDocument}
         matters={matters}
+        archivedMatters={archivedMatters}
         staff={staff}
         fulfilledRequest={previewLinkedRequest}
         onClose={() => setPreviewDocumentId(null)}
@@ -523,7 +526,6 @@ export default function DemoDocumentsPage() {
               </tr>
             ) : (
               sortedRequests.map((req) => {
-                const matter = matters.find((m) => m.id === req.matter_id)
                 const by = staff.find((s) => s.id === req.requested_by_staff_id)
                 const fulfilledDocName = getFulfilledRequestDocumentName(req, documents)
                 const followUpDetail = getDocumentRequestFollowUpDetailPresentation({
@@ -554,8 +556,11 @@ export default function DemoDocumentsPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '14px', color: '#627c71', verticalAlign: 'top' }}>
-                      {matter?.file_id ?? req.matter_id}
+                    <td
+                      data-testid={`demo-document-request-matter-${req.id}`}
+                      style={{ padding: '14px', color: '#627c71', verticalAlign: 'top' }}
+                    >
+                      {demoMatterDisplayLabel(req.matter_id, matters, archivedMatters)}
                     </td>
                     <td style={{ padding: '14px', color: '#627c71', verticalAlign: 'top' }}>{req.category}</td>
                     <td
@@ -744,7 +749,6 @@ export default function DemoDocumentsPage() {
           </thead>
           <tbody>
             {sorted.map((doc) => {
-              const matter = matters.find((m) => m.id === doc.matter_id)
               const uploadedBy = staff.find((s) => s.id === doc.uploaded_by_staff_id)
               return (
                 <tr key={doc.id} style={{ borderBottom: '1px solid rgba(94,82,64,0.12)' }}>
@@ -773,7 +777,12 @@ export default function DemoDocumentsPage() {
                       Classified as {demoDocumentClassificationLabel(classifyDemoDocumentFileName(doc.name))}
                     </div>
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71' }}>{matter?.file_id ?? doc.matter_id}</td>
+                  <td
+                    data-testid={`demo-document-matter-${doc.id}`}
+                    style={{ padding: '14px', color: '#627c71' }}
+                  >
+                    {demoMatterDisplayLabel(doc.matter_id, matters, archivedMatters)}
+                  </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{doc.category}</td>
                   <td style={{ padding: '14px', color: '#627c71', textTransform: 'capitalize' }}>{doc.status}</td>
                   <td style={{ padding: '14px', color: '#627c71' }}>{formatDemoDateTime(doc.uploaded_at)}</td>

@@ -26,7 +26,11 @@ import MatterDetailModal from '@/components/demo/MatterDetailModal'
 import MatterRowActionsMenu from '@/components/demo/MatterRowActionsMenu'
 import AccessibleConfirmDialog from '@/components/a11y/AccessibleConfirmDialog'
 import DemoMattersFallback from '@/components/demo/DemoMattersFallback'
-import { buildDemoMatterNotFoundCopy } from '@/lib/demo/demoMattersFallback'
+import {
+  buildDemoMatterArchivedCopy,
+  buildDemoMatterNotFoundCopy,
+} from '@/lib/demo/demoMattersFallback'
+import { findDemoMatterByRef } from '@/lib/demo/demoMatterLabel'
 import type { DemoCondoDiligenceMatterStatus, DemoMatter } from '@/lib/demo/types'
 import { condoDiligenceMatterStatusPresentation, isCondoDiligenceEligible } from '@/lib/demo/condoDiligence'
 import {
@@ -81,6 +85,7 @@ function DemoMattersContent() {
     fileId: string
   } | null>(null)
   const [unknownMatterDeepLink, setUnknownMatterDeepLink] = useState<string | null>(null)
+  const [archivedMatterDeepLink, setArchivedMatterDeepLink] = useState<string | null>(null)
 
   const searchParams = useSearchParams()
   const selectedMatterFromQuery = searchParams.get('matter')
@@ -169,9 +174,9 @@ function DemoMattersContent() {
   }
 
   useEffect(() => {
-    if (didOpenFromQueryRef.current) return
     if (!selectedMatterFromQuery) {
       setUnknownMatterDeepLink(null)
+      setArchivedMatterDeepLink(null)
       return
     }
     // Prefer live store row; fall back to canonical seed identity for list/detail alignment.
@@ -183,14 +188,27 @@ function DemoMattersContent() {
           m.id === selectedMatterFromQuery ||
           (canonical != null && m.id === canonical.id),
       ) ?? null
-    if (!match) {
-      setUnknownMatterDeepLink(selectedMatterFromQuery)
+    if (match) {
+      setUnknownMatterDeepLink(null)
+      setArchivedMatterDeepLink(null)
+      if (!didOpenFromQueryRef.current) {
+        didOpenFromQueryRef.current = true
+        setSelectedMatterId(match.id)
+      }
       return
     }
-    setUnknownMatterDeepLink(null)
-    didOpenFromQueryRef.current = true
-    setSelectedMatterId(match.id)
-  }, [selectedMatterFromQuery, matters])
+    const archived =
+      findDemoMatterByRef(selectedMatterFromQuery, [], archivedMatters) ??
+      (canonical ? findDemoMatterByRef(canonical.id, [], archivedMatters) : null)
+    if (archived) {
+      setUnknownMatterDeepLink(null)
+      setArchivedMatterDeepLink(archived.matter.file_id)
+      setSelectedMatterId(null)
+      return
+    }
+    setArchivedMatterDeepLink(null)
+    setUnknownMatterDeepLink(selectedMatterFromQuery)
+  }, [selectedMatterFromQuery, matters, archivedMatters])
 
   useEffect(() => {
     if (!showDemoCreationDisabledBanner) return
@@ -281,6 +299,18 @@ function DemoMattersContent() {
           </Link>
         </div>
       )}
+
+      {archivedMatterDeepLink ? (
+        <div style={{ marginBottom: 20 }}>
+          <DemoMattersFallback
+            copy={buildDemoMatterArchivedCopy({ fileId: archivedMatterDeepLink })}
+            secondaryAction={{
+              label: 'Dismiss',
+              onClick: () => setArchivedMatterDeepLink(null),
+            }}
+          />
+        </div>
+      ) : null}
 
       {unknownMatterDeepLink ? (
         <div style={{ marginBottom: 20 }}>

@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import DemoMattersFallback from '@/components/demo/DemoMattersFallback'
 import {
+  buildDemoMatterArchivedCopy,
   buildDemoMatterNotFoundCopy,
   buildDemoMattersErrorCopy,
   sanitizeDemoMatterRefForDisplay,
@@ -49,6 +50,14 @@ describe('demoMattersFallback helpers', () => {
     })
     expect(unsafe.description).not.toContain('secret-token')
     expect(unsafe.description).not.toContain('Error at')
+  })
+
+  it('labels an archived matter by file id', () => {
+    const copy = buildDemoMatterArchivedCopy({ fileId: 'FL-2026-001' })
+    expect(copy.title).toBe('Matter archived')
+    expect(copy.description).toContain('FL-2026-001')
+    expect(copy.description).not.toContain('matter-001')
+    expect(copy.recoveryHref).toBe('/demo/archive/matters')
   })
 
   it('builds non-technical error copy without digests or stacks', () => {

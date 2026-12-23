@@ -59,6 +59,20 @@ export function mergeDemoMattersForDetailLookup(
   return Array.from(map.values())
 }
 
+function findDemoMatterDetailMatch(
+  id: string | null | undefined,
+  stored: readonly DemoMatter[] = [],
+  live: readonly DemoMatter[] = [],
+): DemoMatter | null {
+  const key = detailKey(id)
+  if (!key) return null
+  return (
+    mergeDemoMattersForDetailLookup(stored, live).find(
+      (matter) => matter.id === key || matter.file_id === key,
+    ) ?? null
+  )
+}
+
 /**
  * Resolve a detail-route param against seed data and the browser store.
  * Open matters match by file_id or matter id. Archived rows do not open.
@@ -68,12 +82,19 @@ export function findDemoMatterDetailInStore(
   stored: readonly DemoMatter[] = [],
   live: readonly DemoMatter[] = [],
 ): DemoMatter | null {
-  const key = detailKey(id)
-  if (!key) return null
-  const match = mergeDemoMattersForDetailLookup(stored, live).find(
-    (matter) => matter.id === key || matter.file_id === key,
-  )
+  const match = findDemoMatterDetailMatch(id, stored, live)
   return isOpenMatter(match) ? match : null
+}
+
+/** Archived matter for a detail-route param. Callers show the archive label instead of opening it. */
+export function findArchivedDemoMatterDetailInStore(
+  id: string | null | undefined,
+  stored: readonly DemoMatter[] = [],
+  live: readonly DemoMatter[] = [],
+): DemoMatter | null {
+  const match = findDemoMatterDetailMatch(id, stored, live)
+  if (!match?.deletedAt) return null
+  return match
 }
 
 /** Matters-list deep link that opens the detail modal for a known file_id. */
