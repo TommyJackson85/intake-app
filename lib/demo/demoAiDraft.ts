@@ -16,12 +16,14 @@ import {
   type DemoAiDraftData,
   type DemoAiFeature,
   type IntakeSummaryDraft,
+  type PortalStatusDraft,
   safeParseDemoAiDraft,
   safeParseDemoAiRequest,
   stableStringify,
   stripSensitiveDemoAiFields,
 } from '@/lib/demo/demoAiShared'
 import { stringListFromPayload } from '@/lib/demo/intakeSummaryFacts'
+import { portalStatusTextIsClientSafe } from '@/lib/demo/portalStatusMessage'
 
 export {
   DEMO_AI_FEATURES,
@@ -86,6 +88,21 @@ function groundedIntakeSummaryLists(payload: Record<string, unknown>): {
   }
 }
 
+function groundedPortalStatus(payload: Record<string, unknown>): PortalStatusDraft | null {
+  const statusLabel = pickString(payload, ['statusLabel'], '')
+  const clientFacingSummary = pickString(payload, ['clientFacingSummary'], '')
+  const pendingItems = stringListFromPayload(payload, 'pendingItems')
+  if (!statusLabel || !clientFacingSummary || !pendingItems) return null
+  if (!portalStatusTextIsClientSafe(statusLabel) || !portalStatusTextIsClientSafe(clientFacingSummary)) return null
+  if (pendingItems.some((item) => !portalStatusTextIsClientSafe(item))) return null
+  return { statusLabel, clientFacingSummary, pendingItems }
+}
+
+/** Keep the portal line client-safe and tied to the readiness-derived payload. */
+export function groundPortalStatusDraft(data: PortalStatusDraft, payload: unknown): PortalStatusDraft {
+  return groundedPortalStatus(asRecord(stripSensitiveDemoAiFields(payload))) ?? data
+}
+
 /** Keep missing info and flags tied to validation and readiness, even if a model rewrites them. */
 export function groundIntakeSummaryDraft(data: IntakeSummaryDraft, payload: unknown): IntakeSummaryDraft {
   const lists = groundedIntakeSummaryLists(asRecord(stripSensitiveDemoAiFields(payload)))
@@ -116,10 +133,12 @@ export function mockDemoAiDraft(feature: DemoAiFeature, payload: unknown): DemoA
   }
 
   if (feature === 'portalStatus') {
+    const grounded = groundedPortalStatus(p)
+    if (grounded) return grounded
     return {
       statusLabel: status,
-      clientFacingSummary: `Demo portal update for ${client} regarding ${property}. Current file status: ${status}.`,
-      pendingItems: ['Outstanding document requests', 'Staff review of newly uploaded files'],
+      clientFacingSummary: `Your firm is updating the file for ${property}.`,
+      pendingItems: ['Your firm will post the next client update here.'],
     }
   }
 
@@ -141,7 +160,7 @@ const FEATURE_JSON_SHAPE: Record<DemoAiFeature, string> = {
   intakeSummary:
     '{"summary": string, "missingInfo": string[], "flags": string[]}. Use the payload missingInfo and flags. Do not invent identifiers or legal conclusions.',
   portalStatus:
-    '{"statusLabel": string, "clientFacingSummary": string, "pendingItems": string[]}',
+    '{"statusLabel": string, "clientFacingSummary": string, "pendingItems": string[]}. Use plain client language from the payload. Do not mention AML, FinCEN, staff checklist titles, or identifiers.',
   intakeFollowups:
     '{"followups": [{"question": string, "reason": string}]}',
 }
@@ -277,7 +296,9 @@ async function generateDemoAiDraftWithModel(
   const data =
     feature === 'intakeSummary'
       ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
-      : validated.data
+      : feature === 'portalStatus'
+        ? groundPortalStatusDraft(validated.data as PortalStatusDraft, payload)
+        : validated.data
   return { ok: true, feature, data, source: 'model' }
 }
 
@@ -330,7 +351,9 @@ export async function resolveDemoAiDraft(
     const data =
       feature === 'intakeSummary'
         ? groundIntakeSummaryDraft(validated.data as IntakeSummaryDraft, payload)
-        : validated.data
+        : feature === 'portalStatus'
+          ? groundPortalStatusDraft(validated.data as PortalStatusDraft, payload)
+          : validated.data
     draftCache.set(cacheKey, { feature, data })
     return { ok: true, feature, data, source: 'mock' }
   }
