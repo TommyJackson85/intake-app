@@ -72,13 +72,15 @@ export async function handleClientLogout() {
   
   try {
     const supabase = createSupabaseBrowserClient()
-    
-    // Sign out from Supabase (clears session storage, etc.)
-    const { error } = await supabase.auth.signOut()
-    
-    if (error) {
-      console.error('[Client Logout] Supabase signout error:', error)
-      // Continue anyway - we'll clear server-side on redirect
+
+    // Sign out from Supabase when the browser client is configured.
+    if (supabase) {
+      const { error } = await supabase.auth.signOut()
+
+      if (error) {
+        console.error('[Client Logout] Supabase signout error:', error)
+        // Continue anyway - we'll clear server-side on redirect
+      }
     }
 
     clearBrowserStoragePreservingDemoKeys()
