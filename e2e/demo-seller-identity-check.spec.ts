@@ -61,6 +61,26 @@ test.describe('Demo seller identity check', () => {
     await expect(page.getByTestId('demo-seller-identity-checked')).toContainText('Katherine Ruiz, Esq.')
   })
 
+  test('a new Land matter requires the seller identity check', async ({ page }) => {
+    await page.goto('/demo/matters')
+    await page.getByRole('button', { name: 'Create new matter' }).click()
+    const dialog = page.getByTestId('demo-new-matter-dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.locator('label', { hasText: 'Property type' }).locator('xpath=following-sibling::select').selectOption('Land')
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem('lawintake-demo-matters-v1') ?? ''))
+      .toContain('FL-2026-010')
+    await page.goto('/demo/matters/FL-2026-010')
+    await expect(page.getByTestId('demo-matter-detail-dialog')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByTestId('demo-seller-identity-reason')).toContainText('vacant land')
+    await expect(page.getByTestId('demo-seller-identity-record')).toBeVisible()
+    await expect(page.getByTestId('matter-readiness-items')).toContainText(
+      'Seller identity has not been checked',
+    )
+  })
+
   test('seeded non-owner-occupied file requires the check and the portal stays client-safe', async ({ page }) => {
     await page.goto('/demo/matters/FL-2026-003')
     await expect(page.getByTestId('demo-matter-detail-dialog')).toBeVisible({ timeout: 20_000 })
