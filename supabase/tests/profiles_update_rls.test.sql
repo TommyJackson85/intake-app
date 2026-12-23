@@ -7,46 +7,10 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 
 SELECT plan(5);
 
-INSERT INTO auth.users (
-  instance_id,
-  id,
-  aud,
-  role,
-  email,
-  encrypted_password,
-  email_confirmed_at,
-  raw_app_meta_data,
-  raw_user_meta_data,
-  created_at,
-  updated_at
-)
+INSERT INTO auth.users (id, email)
 VALUES
-  (
-    '00000000-0000-0000-0000-000000000000',
-    '11111111-1111-1111-1111-111111111111',
-    'authenticated',
-    'authenticated',
-    'user-a-profiles-rls@example.com',
-    crypt('password', gen_salt('bf')),
-    now(),
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  ),
-  (
-    '00000000-0000-0000-0000-000000000000',
-    '22222222-2222-2222-2222-222222222222',
-    'authenticated',
-    'authenticated',
-    'user-b-profiles-rls@example.com',
-    crypt('password', gen_salt('bf')),
-    now(),
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{}'::jsonb,
-    now(),
-    now()
-  )
+  ('11111111-1111-1111-1111-111111111111', 'user-a-profiles-rls@example.com'),
+  ('22222222-2222-2222-2222-222222222222', 'user-b-profiles-rls@example.com')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.firms (id, name, state)

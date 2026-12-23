@@ -16,10 +16,12 @@ function RegisterFirmContent() {
   const [demoError, setDemoError] = useState('')
 
   const isDemoFirm = Boolean((firm as { is_demo_firm?: boolean } | null)?.is_demo_firm)
-  if (!authLoading && profile?.firm_id && !isDemoFirm) {
+  const shouldRedirectToDashboard = !authLoading && Boolean(profile?.firm_id) && !isDemoFirm
+
+  useEffect(() => {
+    if (!shouldRedirectToDashboard) return
     router.replace('/dashboard')
-    return null
-  }
+  }, [router, shouldRedirectToDashboard])
 
   // If user landed here with demo firm still linked (e.g. direct URL or back), leave demo first
   // so layout shows "no firm" state (no demo nav links/banner).
@@ -39,6 +41,10 @@ function RegisterFirmContent() {
       window.history.replaceState({}, '', '/dashboard/register-firm')
     }
   }, [searchParams])
+
+  if (shouldRedirectToDashboard) {
+    return null
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

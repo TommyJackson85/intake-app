@@ -11,7 +11,7 @@
     "build": "next build",
     "build:github-pages": "node scripts/build-github-pages.mjs",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

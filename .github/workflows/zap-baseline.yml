@@ -1,0 +1,72 @@
+name: OWASP ZAP baseline
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.dummy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        # package-lock.json is out of sync with package.json, so npm ci fails.
+        # Match the compliance workflow and skip lifecycle scripts.
+        run: npm install --ignore-scripts
+
+      - name: Build production app
+        run: npm run build
+
+      - name: Start production app
+        run: |
+          npx next start --hostname 127.0.0.1 --port 3000 > ci-app.log 2>&1 &
+          echo $! > ci-app.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App did not start"
+          cat ci-app.log
+          exit 1
+
+      - name: Run OWASP ZAP baseline scan
+        run: |
+          mkdir -p zap-reports
+          chmod 777 zap-reports
+          docker run --rm --network host \
+            -v "$PWD/zap-reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3000 -I \
+            -r zap-report.html -J zap-report.json -w zap-report.md
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: zap-reports
+          if-no-files-found: warn
+
+      - name: Stop production app
+        if: always()
+        run: |
+          if [ -f ci-app.pid ]; then
+            kill "$(cat ci-app.pid)" || true
+          fi

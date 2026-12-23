@@ -1,0 +1,1 @@
+-- Local Supabase seed hook. Demo fixtures are created by migrations.

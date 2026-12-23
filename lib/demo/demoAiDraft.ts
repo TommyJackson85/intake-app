@@ -233,14 +233,20 @@ export function getClientIpFromRequest(request: Request): string {
   return request.headers.get('x-real-ip') || 'unknown'
 }
 
+export function demoAiRateLimitMax(): number {
+  const parsed = Number(process.env.DEMO_AI_RATE_LIMIT_MAX)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEMO_AI_RATE_LIMIT_MAX
+}
+
 export function consumeDemoAiRateLimit(ip: string, now = Date.now()): {
   limited: boolean
   remaining: number
   retryAfterSec: number
 } {
+  const max = demoAiRateLimitMax()
   const windowStart = now - DEMO_AI_RATE_LIMIT_WINDOW_MS
   const recent = (rateLimitHits.get(ip) ?? []).filter((ts) => ts > windowStart)
-  if (recent.length >= DEMO_AI_RATE_LIMIT_MAX) {
+  if (recent.length >= max) {
     const retryAfterSec = Math.max(1, Math.ceil((recent[0] + DEMO_AI_RATE_LIMIT_WINDOW_MS - now) / 1000))
     rateLimitHits.set(ip, recent)
     return { limited: true, remaining: 0, retryAfterSec }
@@ -249,7 +255,7 @@ export function consumeDemoAiRateLimit(ip: string, now = Date.now()): {
   rateLimitHits.set(ip, recent)
   return {
     limited: false,
-    remaining: Math.max(0, DEMO_AI_RATE_LIMIT_MAX - recent.length),
+    remaining: Math.max(0, max - recent.length),
     retryAfterSec: 0,
   }
 }

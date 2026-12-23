@@ -31,6 +31,11 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        env: {
+          ...process.env,
+          // The full suite makes more demo AI calls than the normal 10/minute cap.
+          DEMO_AI_RATE_LIMIT_MAX: process.env.DEMO_AI_RATE_LIMIT_MAX || '200',
+        },
       },
   projects: [
     {

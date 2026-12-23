@@ -6,5 +6,6 @@
   "matters": "matter_close+P6Y",
   "aml_checks": "P7Y",
   "audit_events": "P7Y",
+  "audit_logs": "P7Y",
   "_backups": "P90D"
 }
