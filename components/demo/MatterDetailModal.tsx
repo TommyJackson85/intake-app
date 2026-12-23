@@ -66,6 +66,7 @@ import PropertyTaxMatterOverviewPanel from '@/components/demo/PropertyTaxMatterO
 import TransactionContextOverviewPanel from '@/components/demo/TransactionContextOverviewPanel'
 import DemoWireInstructionVerificationCard from '@/components/demo/DemoWireInstructionVerificationCard'
 import DemoSellerIdentityCheckCard from '@/components/demo/DemoSellerIdentityCheckCard'
+import DemoPayoffMortgageRecordsCard from '@/components/demo/DemoPayoffMortgageRecordsCard'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
@@ -1064,6 +1065,8 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
               <DemoSellerIdentityCheckCard matter={effectiveMatter} />
 
               <DemoWireInstructionVerificationCard matter={effectiveMatter} />
+
+              <DemoPayoffMortgageRecordsCard matter={effectiveMatter} />
 
               {(showCondoDiligenceTab ||
                 fincenSummary ||

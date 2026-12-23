@@ -372,6 +372,20 @@ export type DemoMatter = {
    */
   sellerIdentityCheckedAt?: string | null
   sellerIdentityCheckedByStaffId?: string | null
+  /**
+   * Staff record that the seller payoff was sent, with the sent date and staff initial.
+   * Absent on older persisted matters. Separate from the checklist task that requests the payoff.
+   */
+  payoffSentDate?: string | null
+  payoffSentByStaffId?: string | null
+  payoffSentByInitial?: string | null
+  /**
+   * Staff record that the mortgage was recorded, with the recording date and staff initial.
+   * Absent on older persisted matters. Separate from the checklist task that records the deed and mortgage.
+   */
+  mortgageRecordedDate?: string | null
+  mortgageRecordedByStaffId?: string | null
+  mortgageRecordedByInitial?: string | null
 
   key_dates: {
     effective_date: string

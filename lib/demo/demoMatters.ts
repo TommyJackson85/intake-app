@@ -300,6 +300,12 @@ const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
     hoaFlag: true,
     referralSource: 'Attorney referral',
     specialNotes: 'Foreign seller — FIRPTA withholding applies. Confirm TIN.',
+    payoffSentDate: '2026-03-20',
+    payoffSentByStaffId: 'staff-emma-kline',
+    payoffSentByInitial: 'EK',
+    mortgageRecordedDate: '2026-03-21',
+    mortgageRecordedByStaffId: 'staff-emma-kline',
+    mortgageRecordedByInitial: 'EK',
     key_dates: {
       effective_date: '2026-02-10',
       inspection_deadline: '2026-02-17',

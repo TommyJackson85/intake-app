@@ -12,6 +12,7 @@ import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
 import { refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
 import { mergeStoredIntakeLeadsWithSeed } from '@/lib/demo/demoIntakeFlow'
 import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
+import { isRecordDate, staffInitials } from '@/lib/demo/payoffMortgageRecords'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
@@ -178,6 +179,8 @@ type DemoContextType = {
   recordWireInstructionPhoneVerification: (matterId: string, staffId: string) => void
   setSellerOccupancy: (matterId: string, occupancy: DemoMatter['sellerOccupancy']) => void
   recordSellerIdentityCheck: (matterId: string, staffId: string) => void
+  recordPayoffSent: (matterId: string, staffId: string, date: string) => void
+  recordMortgageRecorded: (matterId: string, staffId: string, date: string) => void
   toggleTaskComplete: (matterId: string, taskId: string) => void
   updateTaskStatus: (matterId: string, taskId: string, status: DemoTaskStatus) => void
   addTimelineNote: (matterId: string, note: string) => void
@@ -1198,6 +1201,48 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           matters: prev.matters.map((m) =>
             m.id === matterId && !m.deletedAt ? { ...m, sellerOccupancy: next } : m,
+          ),
+        }))
+      },
+      recordPayoffSent: (matterId, staffId, date) => {
+        const actor = staffId.trim()
+        const sentDate = date.trim()
+        if (!actor || !isRecordDate(sentDate)) return
+        const person = state.staff.find((row) => row.id === actor)
+        const initial = staffInitials(person?.full_name ?? '')
+        if (!initial) return
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  payoffSentDate: sentDate,
+                  payoffSentByStaffId: actor,
+                  payoffSentByInitial: initial,
+                }
+              : m,
+          ),
+        }))
+      },
+      recordMortgageRecorded: (matterId, staffId, date) => {
+        const actor = staffId.trim()
+        const recordedDate = date.trim()
+        if (!actor || !isRecordDate(recordedDate)) return
+        const person = state.staff.find((row) => row.id === actor)
+        const initial = staffInitials(person?.full_name ?? '')
+        if (!initial) return
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  mortgageRecordedDate: recordedDate,
+                  mortgageRecordedByStaffId: actor,
+                  mortgageRecordedByInitial: initial,
+                }
+              : m,
           ),
         }))
       },
