@@ -371,8 +371,8 @@ export const systemContract = {
         primaryTypes: ['`DemoTimelineEvent` on `DemoMatter.timeline` in `lib/demo/types.ts`'],
         storeAndPersistence: ['`addTimelineNote` in `lib/demo/store.tsx`'],
         helpers: ['`components/demo/DemoTimelineNotes.tsx` uses `DemoDataContext` → store'],
-        seed: ['`MatterMilestoneStatus`, `DEMO_MILESTONE_LOGS` in `lib/demo/demoData.ts` (portal milestone narrative)'],
-        notes: 'Milestone logs are seed/static per matter in demo portal; not the same object as `timeline` notes.',
+        seed: ['`buildPortalMilestoneView` in `lib/demo/portalMilestones.ts` (portal milestone narrative)'],
+        notes: 'Portal milestones are derived from live matter, task, and document-request state; not the same object as `timeline` notes.',
       },
       live: {
         tablesOrRoutes: ['`audit_logs`', 'GDPR/export routes under `app/api/gdpr/*` and `app/api/external/export/audit-events`'],

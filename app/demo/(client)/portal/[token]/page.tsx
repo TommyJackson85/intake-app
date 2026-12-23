@@ -2,8 +2,8 @@
 
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { demoSeedData, DEMO_MILESTONE_LOGS, MILESTONE_LABELS, MILESTONE_ORDER } from '@/lib/demo/demoData'
-import type { MatterMilestoneStatus } from '@/lib/demo/types'
+import { demoSeedData } from '@/lib/demo/demoData'
+import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
 import { useDemoStore } from '@/lib/demo/store'
@@ -66,17 +66,12 @@ export default function ClientPortalPage() {
     [documentRequests, fulfillRequestId],
   )
 
-  const logs = useMemo(
-    () => (matter ? DEMO_MILESTONE_LOGS.filter((l) => l.matter_id === matter.id) : []),
-    [matter],
+  const milestoneView = useMemo(
+    () => (matter ? buildPortalMilestoneView({ matter, documentRequests }) : null),
+    [documentRequests, matter],
   )
 
-  const completedStatuses = useMemo(
-    () => new Set(logs.map((l) => l.status)),
-    [logs],
-  )
-
-  if (!matter) {
+  if (!matter || !milestoneView) {
     return (
       <div style={{ minHeight: '100vh', background: '#f9fafb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center', padding: 40 }}>
@@ -87,12 +82,8 @@ export default function ClientPortalPage() {
     )
   }
 
-  // Find the next step (first milestone not completed)
-  const nextStatus: MatterMilestoneStatus | null = MILESTONE_ORDER.find((s) => !completedStatuses.has(s)) ?? null
-
-  // Current status = last completed milestone
-  const lastCompleted = [...MILESTONE_ORDER].reverse().find((s) => completedStatuses.has(s))
-  const currentLabel = lastCompleted ? MILESTONE_LABELS[lastCompleted] : 'Pending'
+  const nextStatus = milestoneView.nextId
+  const currentLabel = milestoneView.currentLabel
 
   return (
     <div style={{ minHeight: '100vh', background: '#f9fafb' }}>
@@ -124,9 +115,19 @@ export default function ClientPortalPage() {
           <div style={{ fontSize: 11, fontWeight: 700, color: '#627c71', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
             Current Status
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: '#0f766e' }}>
+          <div data-testid="demo-portal-current-status" style={{ fontSize: 18, fontWeight: 700, color: '#0f766e' }}>
             {currentLabel}
           </div>
+          {milestoneView.waitingOnDocuments && (
+            <div
+              data-testid="demo-portal-waiting-documents"
+              style={{ marginTop: 8, fontSize: 13, color: '#92400e' }}
+            >
+              {milestoneView.openDocumentRequestCount === 1
+                ? 'Your firm is waiting on 1 requested document.'
+                : `Your firm is waiting on ${milestoneView.openDocumentRequestCount} requested documents.`}
+            </div>
+          )}
         </div>
 
         {/* Expected closing date card */}
@@ -456,7 +457,9 @@ export default function ClientPortalPage() {
         )}
 
         {/* Timeline */}
-        <div style={{
+        <div
+          data-testid="demo-portal-progress"
+          style={{
           background: 'white',
           borderRadius: 12,
           boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -467,12 +470,11 @@ export default function ClientPortalPage() {
             Transaction Progress
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-            {MILESTONE_ORDER.map((status, idx) => {
-              const isCompleted = completedStatuses.has(status)
+            {milestoneView.steps.map((step, idx) => {
+              const status = step.id
+              const isCompleted = step.completed
               const isNext = status === nextStatus
-              const isPending = !isCompleted && !isNext
-              const isLast = idx === MILESTONE_ORDER.length - 1
-              const log = logs.find((l) => l.status === status)
+              const isLast = idx === milestoneView.steps.length - 1
 
               let circleStyle: React.CSSProperties
               let circleContent: string
@@ -545,8 +547,8 @@ export default function ClientPortalPage() {
                     </div>
                     {/* Label + meta */}
                     <div style={{ paddingTop: 3, paddingBottom: isLast ? 0 : 18 }}>
-                      <div style={labelStyle}>
-                        {MILESTONE_LABELS[status]}
+                      <div style={labelStyle} data-testid={`demo-portal-milestone-${status}`}>
+                        {step.label}
                         {isNext && (
                           <span style={{
                             marginLeft: 10,
@@ -561,10 +563,13 @@ export default function ClientPortalPage() {
                           </span>
                         )}
                       </div>
-                      {isCompleted && log && (
+                      {isCompleted && (step.at || step.note) && (
                         <div style={{ fontSize: 12, color: '#627c71', marginTop: 2 }}>
-                          {new Date(log.logged_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          {log.note && <span> &mdash; {log.note}</span>}
+                          {step.at
+                            ? new Date(step.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                            : null}
+                          {step.at && step.note ? ' ' : null}
+                          {step.note && <span>{step.at ? <>&mdash; {step.note}</> : step.note}</span>}
                         </div>
                       )}
                     </div>
@@ -576,8 +581,10 @@ export default function ClientPortalPage() {
         </div>
 
         {/* Update history */}
-        {logs.length > 0 && (
-          <div style={{
+        {milestoneView.history.length > 0 && (
+          <div
+            data-testid="demo-portal-history"
+            style={{
             background: 'white',
             borderRadius: 12,
             boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
@@ -587,19 +594,21 @@ export default function ClientPortalPage() {
               Update History
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {[...logs].reverse().map((log) => (
-                <div key={log.id} style={{ borderBottom: '1px solid #f3f4f6', paddingBottom: 12 }}>
+              {milestoneView.history.map((step) => (
+                <div key={step.id} style={{ borderBottom: '1px solid #f3f4f6', paddingBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: '#134252' }}>
-                      {log.label}
+                      {step.label}
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af', whiteSpace: 'nowrap' }}>
-                      {new Date(log.logged_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    </div>
+                    {step.at && (
+                      <div style={{ fontSize: 12, color: '#9ca3af', whiteSpace: 'nowrap' }}>
+                        {new Date(step.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      </div>
+                    )}
                   </div>
-                  {log.note && (
+                  {step.note && (
                     <div style={{ fontSize: 13, color: '#627c71', marginTop: 4 }}>
-                      {log.note}
+                      {step.note}
                     </div>
                   )}
                 </div>
