@@ -1,5 +1,6 @@
 /**
- * Seeded demo dataset and static milestone vocabulary (portal narrative).
+ * Seeded demo dataset and legacy milestone vocabulary.
+ * Client portal progress is derived live in `lib/demo/portalMilestones.ts`.
  * Aligns with `systemContract.domains` for firm seed, matters, and timeline/milestone story — not a runtime loader for the contract object.
  */
 import type { DemoSeedData, MatterMilestoneStatus, DemoMilestoneLog } from '@/lib/demo/types'
