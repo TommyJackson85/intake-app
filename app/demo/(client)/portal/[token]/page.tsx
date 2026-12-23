@@ -3,7 +3,9 @@
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
+import { useAiDraft, type PortalStatusDraft } from '@/lib/demo/ai'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
+import { buildPortalStatusMessage, buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
 import { useDemoStore } from '@/lib/demo/store'
@@ -70,8 +72,23 @@ export default function ClientPortalPage() {
     () => (matter ? buildPortalMilestoneView({ matter, documentRequests }) : null),
     [documentRequests, matter],
   )
+  const portalStatusFallback = useMemo(
+    () => (matter ? buildPortalStatusMessage(matter, documentRequests) : null),
+    [documentRequests, matter],
+  )
+  const portalStatusPayload = useMemo(
+    () => (matter ? buildPortalStatusPayload(matter, documentRequests) : null),
+    [documentRequests, matter],
+  )
+  const portalStatusDraft = useAiDraft('portalStatus', portalStatusPayload, { enabled: Boolean(matter) })
+  const portalStatusMessage =
+    portalStatusDraft.status === 'success' &&
+    portalStatusDraft.data &&
+    'clientFacingSummary' in portalStatusDraft.data
+      ? (portalStatusDraft.data as PortalStatusDraft)
+      : portalStatusFallback
 
-  if (!matter || !milestoneView) {
+  if (!matter || !milestoneView || !portalStatusFallback) {
     return (
       <div style={{ minHeight: '100vh', background: '#f9fafb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center', padding: 40 }}>
@@ -118,6 +135,14 @@ export default function ClientPortalPage() {
           <div data-testid="demo-portal-current-status" style={{ fontSize: 18, fontWeight: 700, color: '#0f766e' }}>
             {currentLabel}
           </div>
+          {portalStatusMessage ? (
+            <p
+              data-testid="demo-portal-status-message"
+              style={{ margin: '10px 0 0', fontSize: 14, color: '#134252', lineHeight: 1.5 }}
+            >
+              {portalStatusMessage.clientFacingSummary}
+            </p>
+          ) : null}
           {milestoneView.waitingOnDocuments && (
             <div
               data-testid="demo-portal-waiting-documents"
