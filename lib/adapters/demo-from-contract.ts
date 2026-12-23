@@ -33,7 +33,7 @@ export const demoImplementationByDomain = {
     typesPath: 'lib/demo/types.ts',
     storePath: 'lib/demo/store.tsx',
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/page.tsx', 'app/demo/layout.tsx'],
+    uiAnchorPaths: ['app/demo/(staff)/page.tsx', 'app/demo/(staff)/layout.tsx'],
     notes: 'Single seeded `DemoFirm`; not multi-tenant. Narrative: `systemContract.domains.firmContext`.',
   },
 
@@ -49,7 +49,7 @@ export const demoImplementationByDomain = {
     storePath: 'lib/demo/store.tsx',
     helperPaths: ['lib/demo/demoIntakeFlow.ts'],
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/intakes/page.tsx', 'app/demo/intake/[token]/page.tsx', 'app/demo/_components/NewIntakeDemoModal.tsx'],
+    uiAnchorPaths: ['app/demo/(staff)/intakes/page.tsx', 'app/demo/(client)/intake/[token]/page.tsx', 'app/demo/_components/NewIntakeDemoModal.tsx'],
     notes: 'Browser-local tokens; shapes differ from live `leads`. Narrative: `systemContract.domains.intakes`.',
   },
 
@@ -58,7 +58,7 @@ export const demoImplementationByDomain = {
     storePath: 'lib/demo/store.tsx',
     helperPaths: ['lib/demo-utils.ts'],
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/matters/page.tsx', 'app/demo/page.tsx', 'components/demo/MatterDetailModal.tsx'],
+    uiAnchorPaths: ['app/demo/(staff)/matters/page.tsx', 'app/demo/(staff)/page.tsx', 'components/demo/MatterDetailModal.tsx'],
     notes: '`DemoMatter.status` vs `deriveMatterStatus` vs milestones — see divergence `multiple-status-concepts`.',
   },
 
@@ -78,7 +78,7 @@ export const demoImplementationByDomain = {
       'lib/demo/engagementLetterPreview.ts',
     ],
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/documents/page.tsx', 'app/demo/_components/UploadDemoDocumentModal.tsx', 'app/demo/_components/DocumentPreviewModal.tsx'],
+    uiAnchorPaths: ['app/demo/(staff)/documents/page.tsx', 'app/demo/_components/UploadDemoDocumentModal.tsx', 'app/demo/_components/DocumentPreviewModal.tsx'],
     notes: 'Metadata + simulated uploads only. Narrative: `systemContract.domains.documentsAndUploads`.',
   },
 
@@ -95,7 +95,7 @@ export const demoImplementationByDomain = {
     typesPath: 'lib/demo/types.ts',
     storePath: 'lib/demo/store.tsx',
     helperPaths: ['lib/demo/fincenEligibility.ts', 'lib/demo/condoDiligence.ts'],
-    uiAnchorPaths: ['components/demo/DemoFinCENTab.tsx', 'app/demo/fincen-cert/[token]/page.tsx'],
+    uiAnchorPaths: ['components/demo/DemoFinCENTab.tsx', 'app/demo/(client)/fincen-cert/[token]/page.tsx'],
     notes: 'FinCEN: `matter.fincen` vs `fincenCertRequests` — divergence `split-fincen-storage`. Condo: `condoDiligenceByMatterId`.',
   },
 
@@ -103,7 +103,7 @@ export const demoImplementationByDomain = {
     typesPath: 'lib/demo/types.ts',
     storePath: 'lib/demo/store.tsx',
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/calendar/page.tsx'],
+    uiAnchorPaths: ['app/demo/(staff)/calendar/page.tsx'],
     notes: '`DemoCalendarEvent` covers closings/deadlines; no dedicated chaser queue. Narrative: `systemContract.domains.remindersAndChasers`.',
   },
 
@@ -112,7 +112,7 @@ export const demoImplementationByDomain = {
     storePath: 'lib/demo/store.tsx',
     seedPaths: ['lib/demo/demoData.ts'],
     helperPaths: ['context/DemoDataContext.tsx'],
-    uiAnchorPaths: ['components/demo/DemoTimelineNotes.tsx', 'app/demo/portal/[token]/page.tsx'],
+    uiAnchorPaths: ['components/demo/DemoTimelineNotes.tsx', 'app/demo/(client)/portal/[token]/page.tsx'],
     notes: 'Matter `timeline` notes vs seed `DEMO_MILESTONE_LOGS` (portal). Facade: `DemoDataContext` → store. Narrative: `systemContract.domains.timelineAndAudit`.',
   },
 
@@ -120,7 +120,7 @@ export const demoImplementationByDomain = {
     typesPath: 'lib/demo/types.ts',
     storePath: 'lib/demo/store.tsx',
     seedPaths: ['lib/demo/demoData.ts'],
-    uiAnchorPaths: ['app/demo/portal/[token]/page.tsx', 'app/demo/portal/[token]/layout.tsx'],
+    uiAnchorPaths: ['app/demo/(client)/portal/[token]/page.tsx', 'app/demo/(client)/layout.tsx'],
     notes: 'Resolve matter by `portal_token`; fulfillment via store. Narrative: `systemContract.domains.portalViews`.',
   },
 
