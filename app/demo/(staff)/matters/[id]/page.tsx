@@ -1,24 +1,24 @@
 import { notFound } from 'next/navigation'
 
 import DemoMatterDetailRedirect from './DemoMatterDetailRedirect'
+import DemoMatterDetailStoreLookup from './DemoMatterDetailStoreLookup'
 import {
   findDemoMatterByDetailParam,
   getDemoMatterDetailStaticParams,
 } from '@/lib/demo/demoMatterDetailRoutes'
-import { shouldNotFoundDemoMatterParam } from '@/lib/demo/demoMattersFallback'
 
 /**
- * Pre-render every seeded demo matter detail URL for static export / GitHub Pages.
- * Unknown IDs are not generated (`dynamicParams = false`) so direct loads hit the
- * nearest not-found UI (`app/not-found.tsx` / segment `not-found.tsx`).
- * When the page does run with a blank/unresolved id, `notFound()` renders the
- * segment fallback.
+ * Pre-render every seeded demo matter detail URL.
+ * Browser-created file ids are not in that set, so the live app accepts
+ * dynamic params and resolves them from the local store on the client.
+ * GitHub Pages static export rewrites this flag off, because that host
+ * can only serve the pre-rendered seed ids.
  */
 export function generateStaticParams() {
   return getDemoMatterDetailStaticParams()
 }
 
-export const dynamicParams = false
+export const dynamicParams = true
 
 type DemoMatterByIdPageProps = {
   params: Promise<{ id: string }> | { id: string }
@@ -26,16 +26,16 @@ type DemoMatterByIdPageProps = {
 
 export default async function DemoMatterByIdPage({ params }: DemoMatterByIdPageProps) {
   const resolved = await Promise.resolve(params)
-  const id = typeof resolved?.id === 'string' ? resolved.id : ''
+  const id = typeof resolved?.id === 'string' ? resolved.id.trim() : ''
 
-  if (shouldNotFoundDemoMatterParam(id, findDemoMatterByDetailParam)) {
+  if (!id) {
     notFound()
   }
 
-  const matter = findDemoMatterByDetailParam(id)
-  if (!matter) {
-    notFound()
+  const seed = findDemoMatterByDetailParam(id)
+  if (seed) {
+    return <DemoMatterDetailRedirect fileId={seed.file_id} />
   }
 
-  return <DemoMatterDetailRedirect fileId={matter.file_id} />
+  return <DemoMatterDetailStoreLookup routeId={id} />
 }

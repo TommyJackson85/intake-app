@@ -5,10 +5,12 @@ import {
 } from '@/lib/demo/demoMatters'
 import {
   findDemoMatterByDetailParam,
+  findDemoMatterDetailInStore,
   getDemoMatterDetailIds,
   getDemoMatterDetailStaticParams,
   getDemoMatterListDeepLink,
 } from '@/lib/demo/demoMatterDetailRoutes'
+import type { DemoMatter } from '@/lib/demo/types'
 
 describe('demoMatterDetailRoutes', () => {
   it('generates static params from the canonical demoMatters module', () => {
@@ -42,5 +44,35 @@ describe('demoMatterDetailRoutes', () => {
     expect(findDemoMatterByDetailParam('   ')).toBeNull()
     expect(findDemoMatterByDetailParam(null)).toBeNull()
     expect(findDemoMatterByDetailParam(undefined)).toBeNull()
+  })
+
+  it('resolves a browser-created matter from the store by file id', () => {
+    const seed = getDemoMatterById('matter-001')
+    expect(seed).not.toBeNull()
+    const created = {
+      ...seed!,
+      id: 'matter-created-010',
+      file_id: 'FL-2026-010',
+      deletedAt: null,
+    } as DemoMatter
+
+    expect(findDemoMatterByDetailParam('FL-2026-010')).toBeNull()
+    expect(findDemoMatterDetailInStore('FL-2026-010', [created])).toMatchObject({
+      id: 'matter-created-010',
+      file_id: 'FL-2026-010',
+    })
+    expect(findDemoMatterDetailInStore('matter-created-010', [], [created])?.file_id).toBe('FL-2026-010')
+  })
+
+  it('does not open an archived browser-created matter', () => {
+    const seed = getDemoMatterById('matter-001')
+    const archived = {
+      ...seed!,
+      id: 'matter-created-010',
+      file_id: 'FL-2026-010',
+      deletedAt: '2026-12-23T12:00:00.000Z',
+    } as DemoMatter
+
+    expect(findDemoMatterDetailInStore('FL-2026-010', [archived])).toBeNull()
   })
 })
