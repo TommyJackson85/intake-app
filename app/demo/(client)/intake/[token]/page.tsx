@@ -17,6 +17,8 @@ import {
   propertyTaxIssueForIntakeSnapshot,
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
+import { useAiDraft } from '@/lib/demo/ai'
+import { buildIntakeFollowups, buildIntakeFollowupsPayload } from '@/lib/demo/intakeFollowups'
 
 function normalizeSnapshot(s: DemoIntakeSnapshot): DemoIntakeSnapshot {
   return {
@@ -33,7 +35,7 @@ function normalizeSnapshot(s: DemoIntakeSnapshot): DemoIntakeSnapshot {
 type FieldDef = {
   key: Exclude<
     keyof DemoIntakeSnapshot,
-    'transactionRole' | 'transactionRoleOther' | 'propertyTaxIssue' | 'transactionContext'
+    'transactionRole' | 'transactionRoleOther' | 'propertyTaxIssue' | 'transactionContext' | 'followUpAnswers'
   >
   label: string
   kind: 'text' | 'email' | 'tel' | 'date' | 'select' | 'textarea'
@@ -96,6 +98,10 @@ export default function DemoClientIntakePage() {
   }, [lead])
 
   const submitted = lead?.status === 'submitted'
+  const followups = useMemo(() => (form ? buildIntakeFollowups(form) : []), [form])
+  const followupsPayload = useMemo(() => (form ? buildIntakeFollowupsPayload(form) : null), [form])
+  useAiDraft('intakeFollowups', followupsPayload, { enabled: Boolean(form) && !submitted })
+  const followUpAnswers = form?.followUpAnswers ?? {}
 
   const setField = <K extends keyof DemoIntakeSnapshot>(k: K, v: DemoIntakeSnapshot[K]) => {
     if (!form) return
@@ -397,6 +403,51 @@ export default function DemoClientIntakePage() {
             readOnly={submitted}
             onChange={(next) => setField('propertyTaxIssue', next)}
           />
+
+          {followups.length > 0 ? (
+            <div data-testid="demo-intake-followups" style={{ marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: '#627c71', fontWeight: 800, marginBottom: 6 }}>
+                A few follow-up questions
+              </div>
+              <p style={{ margin: '0 0 10px', color: '#627c71', fontSize: 13, lineHeight: 1.45 }}>
+                These questions change with the answers above. They are optional.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {followups.map((item) => (
+                  <div key={item.id} data-testid={`demo-intake-followup-${item.id}`}>
+                    <label
+                      htmlFor={`cf-followup-${item.id}`}
+                      style={{ fontSize: 13, color: '#134252', fontWeight: 800, display: 'block' }}
+                    >
+                      {item.question}
+                    </label>
+                    <div style={{ marginTop: 2, fontSize: 12, color: '#627c71', lineHeight: 1.4 }}>{item.reason}</div>
+                    <input
+                      id={`cf-followup-${item.id}`}
+                      type="text"
+                      value={followUpAnswers[item.id] ?? ''}
+                      readOnly={submitted}
+                      onChange={(e) =>
+                        setField('followUpAnswers', {
+                          ...followUpAnswers,
+                          [item.id]: e.target.value,
+                        })
+                      }
+                      style={{
+                        width: '100%',
+                        marginTop: 4,
+                        padding: '10px 12px',
+                        borderRadius: 6,
+                        border: '1px solid rgba(94,82,64,0.22)',
+                        background: submitted ? '#f4f4f0' : 'white',
+                        color: '#134252',
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {showErrors && Object.keys(fieldErrors).length > 0 && (
@@ -417,9 +468,15 @@ export default function DemoClientIntakePage() {
               form.propertyTaxIssue,
               form.propertyAddress,
             )
+            const answers = Object.fromEntries(
+              followups
+                .map((item) => [item.id, (form.followUpAnswers?.[item.id] ?? '').trim()] as const)
+                .filter(([, value]) => value !== ''),
+            )
             submitDemoIntakeLead(token, {
               ...form,
               propertyTaxIssue,
+              followUpAnswers: answers,
             })
           }}
           style={{
