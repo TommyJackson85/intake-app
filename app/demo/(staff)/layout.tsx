@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { MobileTopBar, MobileBottomNav } from '@/components/MobileNav'
 import { DemoPersistenceNotice } from '@/app/demo/_components/DemoPersistenceNotice'
 import { DemoResetControls } from '@/app/demo/_components/DemoResetControls'
+import DemoGiveFeedback from '@/app/demo/_components/DemoGiveFeedback'
 import Footer from '@/components/Footer'
 import { shouldShowDemoDevAiNav } from '@/lib/demo/demoDevNav'
 
@@ -117,6 +118,7 @@ export default function DemoStaffLayout({ children }: { children: React.ReactNod
           >
             <DemoPersistenceNotice />
             <div style={{ flex: '1 0 auto' }}>{children}</div>
+            <DemoGiveFeedback />
             <Footer />
           </div>
         </main>

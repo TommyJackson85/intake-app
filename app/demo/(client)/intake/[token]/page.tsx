@@ -17,7 +17,6 @@ import {
   propertyTaxIssueForIntakeSnapshot,
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
-import ClientIntakeTemplateFeedbackInvite from '@/app/demo/_components/ClientIntakeTemplateFeedbackInvite'
 
 function normalizeSnapshot(s: DemoIntakeSnapshot): DemoIntakeSnapshot {
   return {
@@ -437,16 +436,6 @@ export default function DemoClientIntakePage() {
         >
           {submitted ? 'Already submitted' : 'Submit Intake'}
         </button>
-      </div>
-
-      <div
-        style={{
-          marginTop: 24,
-          paddingTop: 20,
-          borderTop: '1px solid rgba(94,82,64,0.18)',
-        }}
-      >
-        <ClientIntakeTemplateFeedbackInvite />
       </div>
     </div>
   )
