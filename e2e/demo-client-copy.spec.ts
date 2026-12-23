@@ -23,6 +23,16 @@ test.describe('Demo client-safe copy', () => {
     await expect(page.getByText('File reference (internal)')).toHaveCount(0)
   })
 
+  test('intake form discloses the AI assistant and asks about an existing lawyer', async ({ page }) => {
+    await page.goto(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
+    const notice = page.getByTestId('demo-intake-ai-notice')
+    await expect(notice).toBeVisible()
+    await expect(notice).toContainText('AI assistant')
+    await expect(notice).toContainText('not a lawyer')
+    await expect(notice).toContainText('Already have a lawyer?')
+    await expect(page.getByText('AI draft - staff to review')).toHaveCount(0)
+  })
+
   test('invalid FinCEN cert link does not send the client to staff pages', async ({ page }) => {
     await page.goto('/demo/fincen-cert/does-not-exist')
     await expect(page.getByTestId('demo-fincen-cert-not-found')).toBeVisible()

@@ -23,6 +23,10 @@ import {
   buildIntakeFollowups,
   buildIntakeFollowupsPayload,
 } from '@/lib/demo/intakeFollowups'
+import {
+  DEMO_INTAKE_AI_ASSISTANT_NOTICE,
+  DEMO_INTAKE_EXISTING_LAWYER_NOTICE,
+} from '@/lib/demo/demoAiDisclosure'
 
 function normalizeSnapshot(s: DemoIntakeSnapshot): DemoIntakeSnapshot {
   return {
@@ -255,6 +259,23 @@ export default function DemoClientIntakePage() {
         }}
       >
         Demo client intake. Submitting updates the firm&apos;s demo Intake / Leads list in this browser (localStorage). AI drafts send intake and matter fields to /api/demo-ai.
+      </div>
+
+      <div
+        data-testid="demo-intake-ai-notice"
+        style={{
+          marginBottom: 20,
+          padding: '12px 14px',
+          borderRadius: 8,
+          border: '1px solid rgba(94,82,64,0.2)',
+          background: 'white',
+          color: '#134252',
+          fontSize: 13,
+          lineHeight: 1.45,
+        }}
+      >
+        <p style={{ margin: 0 }}>{DEMO_INTAKE_AI_ASSISTANT_NOTICE}</p>
+        <p style={{ margin: '8px 0 0', fontWeight: 800 }}>{DEMO_INTAKE_EXISTING_LAWYER_NOTICE}</p>
       </div>
 
       <div
