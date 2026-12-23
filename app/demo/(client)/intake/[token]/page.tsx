@@ -4,6 +4,11 @@ import { useParams } from 'next/navigation'
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { DEMO_SEED_INTAKE_TOKENS } from '@/lib/demo/demoData'
 import { DEMO_BUYER_TYPE_OPTIONS, DEMO_TRANSACTION_ROLE_OPTIONS } from '@/lib/demo/demoIntakeFlow'
+import {
+  validateDemoClientIntake,
+  type DemoIntakeFieldErrors,
+  type DemoIntakeRequiredField,
+} from '@/lib/demo/demoIntakeValidation'
 import type { DemoIntakeSnapshot, DemoPartyType, DemoTransactionRole } from '@/lib/demo/types'
 import { useDemoStore } from '@/lib/demo/store'
 import {
@@ -79,7 +84,8 @@ export default function DemoClientIntakePage() {
   const lead = useMemo(() => intakeLeads.find((l) => l.token === token), [intakeLeads, token])
 
   const [form, setForm] = useState<DemoIntakeSnapshot | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<DemoIntakeFieldErrors>({})
+  const [showErrors, setShowErrors] = useState(false)
 
   // Sync before paint so seeded tokens do not flash a stuck "Loading…" state.
   useLayoutEffect(() => {
@@ -93,7 +99,10 @@ export default function DemoClientIntakePage() {
   const submitted = lead?.status === 'submitted'
 
   const setField = <K extends keyof DemoIntakeSnapshot>(k: K, v: DemoIntakeSnapshot[K]) => {
-    setForm((prev) => (prev ? { ...prev, [k]: v } : prev))
+    if (!form) return
+    const next = { ...form, [k]: v }
+    setForm(next)
+    if (showErrors) setFieldErrors(validateDemoClientIntake(next))
   }
 
   const setTransactionRole = (role: DemoTransactionRole) => {
@@ -106,7 +115,17 @@ export default function DemoClientIntakePage() {
           }
         : prev
     )
+    if (showErrors && form) {
+      setFieldErrors(
+        validateDemoClientIntake({
+          ...form,
+          transactionRole: role,
+        }),
+      )
+    }
   }
+
+  const errorFor = (field: DemoIntakeRequiredField) => (showErrors ? fieldErrors[field] : undefined)
 
   if (!token) {
     return (
@@ -142,10 +161,15 @@ export default function DemoClientIntakePage() {
         background: submitted ? '#f4f4f0' : 'white',
         color: '#134252',
       } as const
+      const required =
+        f.key === 'clientName' || f.key === 'clientEmail' || f.key === 'clientPhone' || f.key === 'propertyAddress'
+      const error = required ? errorFor(f.key as DemoIntakeRequiredField) : undefined
+      const invalidBorder = error ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)'
       return (
         <div key={f.key}>
           <label htmlFor={`cf-${f.key}`} style={{ fontSize: 12, color: '#627c71', fontWeight: 800 }}>
             {f.label}
+            {required ? ' *' : ''}
           </label>
           {f.kind === 'select' ? (
             <select
@@ -177,8 +201,21 @@ export default function DemoClientIntakePage() {
               value={form[f.key]}
               readOnly={submitted}
               onChange={(e) => setField(f.key, e.target.value)}
-              style={{ ...common, marginTop: 4 }}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `cf-${f.key}-error` : undefined}
+              required={required || undefined}
+              style={{ ...common, marginTop: 4, border: invalidBorder }}
             />
+          )}
+          {error && (
+            <div
+              id={`cf-${f.key}-error`}
+              data-testid={`demo-intake-error-${f.key}`}
+              role="alert"
+              style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+            >
+              {error}
+            </div>
           )}
         </div>
       )
@@ -307,10 +344,15 @@ export default function DemoClientIntakePage() {
 
           {(form.transactionRole === 'buyer' || form.transactionRole === 'both') && (
             <div>
-              <div style={{ fontSize: 12, color: '#627c71', fontWeight: 800, marginBottom: 6 }}>Buyer type</div>
+              <label htmlFor="cf-buyerType" style={{ fontSize: 12, color: '#627c71', fontWeight: 800, marginBottom: 6, display: 'block' }}>
+                Buyer type *
+              </label>
               <select
+                id="cf-buyerType"
                 value={form.buyerType ?? ''}
                 disabled={submitted}
+                aria-invalid={errorFor('buyerType') ? true : undefined}
+                aria-describedby={errorFor('buyerType') ? 'cf-buyerType-error' : undefined}
                 onChange={(e) => {
                   const v = e.target.value
                   setField('buyerType', v === '' ? undefined : (v as DemoPartyType))
@@ -320,7 +362,7 @@ export default function DemoClientIntakePage() {
                   marginTop: 4,
                   padding: '10px 12px',
                   borderRadius: 6,
-                  border: '1px solid rgba(94,82,64,0.22)',
+                  border: errorFor('buyerType') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
                   background: submitted ? '#f4f4f0' : 'white',
                   color: '#134252',
                   cursor: submitted ? 'not-allowed' : 'pointer',
@@ -333,6 +375,16 @@ export default function DemoClientIntakePage() {
                   </option>
                 ))}
               </select>
+              {errorFor('buyerType') && (
+                <div
+                  id="cf-buyerType-error"
+                  data-testid="demo-intake-error-buyerType"
+                  role="alert"
+                  style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                >
+                  {errorFor('buyerType')}
+                </div>
+              )}
             </div>
           )}
 
@@ -348,9 +400,9 @@ export default function DemoClientIntakePage() {
           />
         </div>
 
-        {submitError && (
+        {showErrors && Object.keys(fieldErrors).length > 0 && (
           <div role="alert" style={{ marginTop: 12, padding: 10, borderRadius: 8, background: '#fee', color: '#842029', fontWeight: 700, fontSize: 13 }}>
-            {submitError}
+            Please fix the highlighted fields before submitting.
           </div>
         )}
 
@@ -358,13 +410,10 @@ export default function DemoClientIntakePage() {
           type="button"
           disabled={submitted}
           onClick={() => {
-            setSubmitError(null)
-            const needsBuyer =
-              form.transactionRole === 'buyer' || form.transactionRole === 'both'
-            if (needsBuyer && form.buyerType !== 'individual' && form.buyerType !== 'entity') {
-              setSubmitError('Please select buyer type (Individual or Legal entity / trust).')
-              return
-            }
+            const errors = validateDemoClientIntake(form)
+            setFieldErrors(errors)
+            setShowErrors(true)
+            if (Object.keys(errors).length > 0) return
             const propertyTaxIssue = propertyTaxIssueForIntakeSnapshot(
               form.propertyTaxIssue,
               form.propertyAddress,
