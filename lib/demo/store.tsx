@@ -9,9 +9,13 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
-import { refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
+import { localYmd, refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
 import { mergeStoredIntakeLeadsWithSeed } from '@/lib/demo/demoIntakeFlow'
 import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
+import {
+  defaultContractFormVersionForNewMatter,
+  isContractFormVersion,
+} from '@/lib/demo/contractFormVersion'
 import { isRecordDate, staffInitials } from '@/lib/demo/payoffMortgageRecords'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
@@ -181,6 +185,7 @@ type DemoContextType = {
   recordSellerIdentityCheck: (matterId: string, staffId: string) => void
   recordPayoffSent: (matterId: string, staffId: string, date: string) => void
   recordMortgageRecorded: (matterId: string, staffId: string, date: string) => void
+  setContractFormVersion: (matterId: string, version: DemoMatter['contractFormVersion']) => void
   toggleTaskComplete: (matterId: string, taskId: string) => void
   updateTaskStatus: (matterId: string, taskId: string, status: DemoTaskStatus) => void
   addTimelineNote: (matterId: string, note: string) => void
@@ -1246,6 +1251,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           ),
         }))
       },
+      setContractFormVersion: (matterId, version) => {
+        const next = isContractFormVersion(version) ? version : 'unknown'
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, contractFormVersion: next } : m,
+          ),
+        }))
+      },
       recordSellerIdentityCheck: (matterId, staffId) => {
         const actor = staffId.trim()
         if (!actor) return
@@ -2031,6 +2045,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             referralSource: 'Demo mode',
             specialNotes: input.special_notes?.trim() ?? '',
             sellerOccupancy: 'unknown',
+            contractFormVersion: defaultContractFormVersionForNewMatter(input.property_type, localYmd()),
             key_dates: {
               effective_date: contractDate,
               inspection_deadline: inspectionDeadline,

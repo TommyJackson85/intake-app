@@ -304,6 +304,16 @@ export type DemoPropertyTaxIssue = {
 /** Whether the seller lives in the property. Absent on older matters means unknown. */
 export type DemoSellerOccupancy = 'owner_occupied' | 'non_owner_occupied' | 'unknown'
 
+/** Purchase-contract form recorded on the matter. Absent on older matters means not recorded. */
+export type DemoContractFormVersion =
+  | 'unknown'
+  | 'fr_bar_7x_rev_2_26'
+  | 'fr_bar_asis_7x_rev_2_26'
+  | 'fr_bar_8_rev_12_26'
+  | 'fr_bar_asis_8_rev_12_26'
+  | 'vac_15'
+  | 'vac_16'
+
 export type DemoMatter = {
   id: string
   file_id: string
@@ -386,6 +396,11 @@ export type DemoMatter = {
   mortgageRecordedDate?: string | null
   mortgageRecordedByStaffId?: string | null
   mortgageRecordedByInitial?: string | null
+  /**
+   * Purchase-contract form version read from the executed contract footer.
+   * Absent on older persisted matters. Do not rewrite a signed contract onto a later form.
+   */
+  contractFormVersion?: DemoContractFormVersion | null
 
   key_dates: {
     effective_date: string
