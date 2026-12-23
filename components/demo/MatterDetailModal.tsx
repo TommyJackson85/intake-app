@@ -756,8 +756,8 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   ]
 
   const intakeSummaryPayload = useMemo(
-    () => (effectiveMatter ? buildIntakeSummaryPayloadFromMatter(effectiveMatter) : null),
-    [effectiveMatter],
+    () => (effectiveMatter ? buildIntakeSummaryPayloadFromMatter(effectiveMatter, matterDocumentRequests) : null),
+    [effectiveMatter, matterDocumentRequests],
   )
 
   if (!open) return null

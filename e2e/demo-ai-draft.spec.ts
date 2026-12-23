@@ -24,5 +24,7 @@ test.describe('Demo AI draft card', () => {
     await expect(card.getByTestId('demo-ai-draft-label')).toHaveText('AI draft - staff to review')
     await expect(card.getByTestId('demo-ai-draft-regenerate')).toBeVisible()
     await expect(card.getByTestId('demo-ai-draft-body')).toBeVisible({ timeout: 15_000 })
+    await expect(card.getByTestId('demo-ai-missing-info')).toBeVisible()
+    await expect(card.getByTestId('demo-ai-flags')).toBeVisible()
   })
 })
