@@ -15,6 +15,7 @@ import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemo
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
+import { buildMatterNextAction } from '@/lib/demo/matterNextAction'
 import {
   buildCondoDiligenceWorkQueueRows,
   collectCondoDiligenceWorkQueueCompletablePrimaryTaskIds,
@@ -723,6 +724,7 @@ function DemoPageContent() {
                 <th style={{ padding: '12px', textAlign: 'left' }}>Property</th>
                 <th style={{ padding: '12px', textAlign: 'left' }}>Closing</th>
                 <th style={{ padding: '12px', textAlign: 'left' }}>Status</th>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Next step</th>
               </tr>
             </thead>
             <tbody>
@@ -746,6 +748,12 @@ function DemoPageContent() {
                   </td>
                   <td style={{ padding: '12px', color: statusColor(buildMatterClosingReadiness(m, documentRequests).status), fontWeight: 700 }}>
                     {buildMatterClosingReadiness(m, documentRequests).status}
+                  </td>
+                  <td
+                    data-testid={`demo-worklist-next-action-${m.file_id}`}
+                    style={{ padding: '12px', color: '#134252', fontSize: 13, fontWeight: 700 }}
+                  >
+                    {buildMatterNextAction(m, documentRequests).label}
                   </td>
                 </tr>
               ))}
@@ -787,6 +795,25 @@ function DemoPageContent() {
             <option>Scheduled for Closing</option>
             <option>Closed/Post-Closing</option>
           </select>
+
+          <div
+            data-testid="demo-matter-next-action"
+            style={{
+              marginBottom: 12,
+              padding: '10px 12px',
+              borderRadius: 8,
+              background: '#f7fbfc',
+              border: '1px solid rgba(32,128,150,0.18)',
+            }}
+          >
+            <div style={{ fontSize: 12, color: '#627c71', fontWeight: 800 }}>Next step</div>
+            <div style={{ marginTop: 4, color: '#134252', fontWeight: 800, fontSize: 14 }}>
+              {buildMatterNextAction(selectedMatter, documentRequests).label}
+            </div>
+            <div style={{ marginTop: 2, color: '#627c71', fontSize: 12, lineHeight: 1.4 }}>
+              {buildMatterNextAction(selectedMatter, documentRequests).reason}
+            </div>
+          </div>
 
           <div style={{ fontSize: '14px', marginBottom: '10px' }}>
             {selectedMatterPartyRows.length > 0 ? (
