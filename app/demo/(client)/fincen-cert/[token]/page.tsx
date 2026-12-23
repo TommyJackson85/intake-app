@@ -1,14 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  normalizeFinCenMatterKey,
-  readDemoMattersFromStorage,
-  readFinCENCertRequestFromStorage,
-  useDemoStore,
-} from '@/lib/demo/store'
+import { readFinCENCertRequestFromStorage, useDemoStore } from '@/lib/demo/store'
 import type { FinCENBeneficialOwner } from '@/lib/demo/types'
 
 const EMPTY_OWNER = (): FinCENBeneficialOwner => ({
@@ -58,7 +52,7 @@ const INPUT = {
 export default function DemoFinCENCertPage() {
   const params = useParams()
   const token = typeof params.token === 'string' ? params.token : ''
-  const { fincenCertRequests, submitFinCENCert, getMatterById, matters } = useDemoStore()
+  const { fincenCertRequests, submitFinCENCert } = useDemoStore()
 
   const cert = useMemo(() => {
     if (!token) return undefined
@@ -66,20 +60,6 @@ export default function DemoFinCENCertPage() {
     if (fromStore) return fromStore
     return readFinCENCertRequestFromStorage(token)
   }, [fincenCertRequests, token])
-
-  const linkedMatter = useMemo(() => {
-    if (!cert) return undefined
-    const fromStore = getMatterById(cert.matterId)
-    if (fromStore) return fromStore
-    const idKey = normalizeFinCenMatterKey(cert.matterId)
-    return readDemoMattersFromStorage().find((m) => normalizeFinCenMatterKey(m.id) === idKey)
-  }, [cert, getMatterById, matters])
-  const mattersBackHref = linkedMatter
-    ? `/demo/matters?matter=${encodeURIComponent(linkedMatter.file_id)}`
-    : '/demo/matters'
-  const dashboardBackHref = linkedMatter
-    ? `/demo?matter=${encodeURIComponent(linkedMatter.file_id)}`
-    : '/demo'
 
   const [owners, setOwners] = useState<FinCENBeneficialOwner[]>([EMPTY_OWNER()])
   const [submitting, setSubmitting] = useState(false)
@@ -139,11 +119,8 @@ export default function DemoFinCENCertPage() {
 
   if (!token) {
     return (
-      <div style={{ color: '#134252' }}>
-        <p>Invalid link.</p>
-        <Link href="/demo/intakes" style={{ color: '#208096', fontWeight: 800 }}>
-          Back to demo
-        </Link>
+      <div data-testid="demo-fincen-cert-not-found" style={{ color: '#134252', maxWidth: 560 }}>
+        <p style={{ fontWeight: 800 }}>This link is invalid or has expired.</p>
       </div>
     )
   }
@@ -158,11 +135,8 @@ export default function DemoFinCENCertPage() {
 
   if (!cert) {
     return (
-      <div style={{ maxWidth: 560 }}>
+      <div data-testid="demo-fincen-cert-not-found" style={{ maxWidth: 560 }}>
         <p style={{ color: '#134252', fontWeight: 800 }}>This link is invalid or has expired.</p>
-        <Link href={mattersBackHref} style={{ color: '#208096', fontWeight: 800 }}>
-          Back to Matters
-        </Link>
       </div>
     )
   }
@@ -200,18 +174,9 @@ export default function DemoFinCENCertPage() {
             {cert.submittedAt ? new Date(cert.submittedAt).toLocaleString() : new Date().toLocaleString()}. Your law firm
             may contact you if anything else is needed.
           </p>
-          <p style={{ color: '#134252', lineHeight: 1.5, marginTop: 14, marginBottom: 0, fontWeight: 700 }}>
-            Your firm can review certification and beneficial owners on this matter under{' '}
-            <strong>FinCEN / AML</strong> — the matter stays open; nothing is archived when you certify.
+          <p style={{ color: '#627c71', lineHeight: 1.5, marginTop: 14, marginBottom: 0 }}>
+            You can close this page.
           </p>
-          <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <Link href={mattersBackHref} style={{ color: '#208096', fontWeight: 800 }}>
-              Open matter (Matters list)
-            </Link>
-            <Link href={dashboardBackHref} style={{ color: '#208096', fontWeight: 800 }}>
-              Open matter (Dashboard)
-            </Link>
-          </div>
         </div>
       </div>
     )
