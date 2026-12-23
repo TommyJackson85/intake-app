@@ -237,6 +237,7 @@ export type Database = {
           notes: string | null
           portal_token_created_at: string | null
           portal_token_hash: string | null
+          expires_at: string | null
           property_address: string | null
           status: string
           submitted_at: string | null
@@ -256,6 +257,7 @@ export type Database = {
           notes?: string | null
           portal_token_created_at?: string | null
           portal_token_hash?: string | null
+          expires_at?: string | null
           property_address?: string | null
           status?: string
           submitted_at?: string | null
@@ -275,6 +277,7 @@ export type Database = {
           notes?: string | null
           portal_token_created_at?: string | null
           portal_token_hash?: string | null
+          expires_at?: string | null
           property_address?: string | null
           status?: string
           submitted_at?: string | null

@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server'
 import { getServerSupabase } from '@/lib/serverSupabase'
 import { getCurrentUserServer } from '@/lib/server/current-user'
 import { sendIntakeLink } from '@/lib/emailService'
+import { intakeTokenExpiresAt } from '@/lib/intakeTokenExpiry'
 
 function sha256Hex(input: string) {
   return crypto.createHash('sha256').update(input).digest('hex')
@@ -67,6 +68,7 @@ export async function POST(
       .update({
         portal_token_hash: tokenHash,
         portal_token_created_at: new Date().toISOString(),
+        expires_at: intakeTokenExpiresAt(),
       })
       .eq('id', id)
       .eq('firm_id', firmId)
