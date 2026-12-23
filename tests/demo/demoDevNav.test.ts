@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { shouldShowDemoDevAiNav } from '@/lib/demo/demoDevNav'
+import { shouldShowDemoContractMap, shouldShowDemoDevAiNav } from '@/lib/demo/demoDevNav'
 import { isDevAiMatterSummaryRouteEnabled } from '@/lib/ai/env'
 
 describe('shouldShowDemoDevAiNav', () => {
@@ -16,6 +16,26 @@ describe('shouldShowDemoDevAiNav', () => {
 
     vi.stubEnv('NODE_ENV', 'test')
     expect(shouldShowDemoDevAiNav()).toBe(false)
+  })
+})
+
+describe('shouldShowDemoContractMap', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('stays hidden unless local development and the public flag are both set', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('NEXT_PUBLIC_DEMO_SHOW_CONTRACT_MAP', '1')
+    expect(shouldShowDemoContractMap()).toBe(true)
+
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('NEXT_PUBLIC_DEMO_SHOW_CONTRACT_MAP', '0')
+    expect(shouldShowDemoContractMap()).toBe(false)
+
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_DEMO_SHOW_CONTRACT_MAP', '1')
+    expect(shouldShowDemoContractMap()).toBe(false)
   })
 })
 

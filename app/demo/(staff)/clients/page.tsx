@@ -1,10 +1,14 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { useDemoStore } from '@/lib/demo/store'
+import AddClientDemoModal from '@/app/demo/_components/AddClientDemoModal'
 
 export default function DemoClientsPage() {
   const { clients, matters, archiveClient, archivedClients } = useDemoStore()
+  const [addClientOpen, setAddClientOpen] = useState(false)
+  const [createdClientName, setCreatedClientName] = useState<string | null>(null)
 
   return (
     <div>
@@ -16,20 +20,32 @@ export default function DemoClientsPage() {
             to restore the original fixtures.
           </p>
         </div>
-        <Link
-          href="/demo"
+        <button
+          type="button"
+          data-testid="demo-add-client-button"
+          onClick={() => {
+            setCreatedClientName(null)
+            setAddClientOpen(true)
+          }}
           style={{
             background: '#208096',
             color: 'white',
             padding: '12px 24px',
             borderRadius: '6px',
-            textDecoration: 'none',
+            border: 'none',
             fontWeight: 600,
+            cursor: 'pointer',
           }}
         >
           + Add Client
-        </Link>
+        </button>
       </div>
+
+      {createdClientName ? (
+        <p data-testid="demo-add-client-success" role="status" style={{ margin: '0 0 16px', color: '#208096', fontSize: 13 }}>
+          Added {createdClientName}. The new client stays in this browser after refresh.
+        </p>
+      ) : null}
 
       <div style={{ background: 'white', borderRadius: '8px', border: '1px solid rgba(94, 82, 64, 0.2)', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -39,7 +55,6 @@ export default function DemoClientsPage() {
               <th style={{ padding: '16px', textAlign: 'left', fontWeight: 600 }}>Email</th>
               <th style={{ padding: '16px', textAlign: 'left', fontWeight: 600 }}>Phone</th>
               <th style={{ padding: '16px', textAlign: 'left', fontWeight: 600 }}>Linked matter(s)</th>
-              <th style={{ padding: '16px', textAlign: 'left', fontWeight: 600 }}>KYC Status</th>
               <th style={{ padding: '16px', textAlign: 'left', fontWeight: 600 }} />
             </tr>
           </thead>
@@ -54,31 +69,6 @@ export default function DemoClientsPage() {
                   <td style={{ padding: '16px' }}>{client.email}</td>
                   <td style={{ padding: '16px' }}>{client.phone}</td>
                   <td style={{ padding: '16px', color: '#627c71' }}>{matterLabels || '—'}</td>
-                  <td style={{ padding: '16px' }}>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        padding: '4px 12px',
-                        borderRadius: '4px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        background:
-                          client.kyc_status === 'approved'
-                            ? '#e8f5f0'
-                            : client.kyc_status === 'flagged'
-                              ? '#fee'
-                              : '#f5f5f5',
-                        color:
-                          client.kyc_status === 'approved'
-                            ? '#208096'
-                            : client.kyc_status === 'flagged'
-                              ? '#c0152f'
-                              : '#627c71',
-                      }}
-                    >
-                      {client.kyc_status}
-                    </span>
-                  </td>
                   <td style={{ padding: '16px' }}>
                     <button
                       type="button"
@@ -116,6 +106,11 @@ export default function DemoClientsPage() {
         </p>
       )}
 
+      <AddClientDemoModal
+        open={addClientOpen}
+        onClose={() => setAddClientOpen(false)}
+        onCreated={(clientName) => setCreatedClientName(clientName)}
+      />
     </div>
   )
 }
