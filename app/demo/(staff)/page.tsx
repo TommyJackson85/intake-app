@@ -701,7 +701,10 @@ function DemoPageContent() {
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr', gap: '20px' }}>
+      <div
+        data-testid="demo-worklist-grid"
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[2fr_1.2fr]"
+      >
         <section>
         <h2 style={{ marginBottom: '8px', fontSize: '24px' }}>Matter worklist</h2>
         <p style={{ marginTop: 0, color: '#627c71' }}>

@@ -10,6 +10,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
 import { refreshLegacySeedCalendarDate, refreshLegacySeedMatterDates } from '@/lib/demo/demoSeedDates'
+import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
@@ -430,9 +431,11 @@ export function readDemoMattersFromStorage(): DemoMatter[] {
   const rows = readDemoPersistedData(raw, validateDemoMattersStoredArray)
   if (!rows) return []
   return (rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]).map((matter) =>
-    refreshLegacySeedMatterDates(
-      matter,
-      DEMO_MATTERS.find((seed) => seed.id === matter.id),
+    refreshLegacyDemoFirmName(
+      refreshLegacySeedMatterDates(
+        matter,
+        DEMO_MATTERS.find((seed) => seed.id === matter.id),
+      ),
     ),
   )
 }
@@ -675,9 +678,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           if (storedRows && storedRows.length > 0) {
             const stored = storedRows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
             matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS]).map((matter) =>
-              refreshLegacySeedMatterDates(
-                matter,
-                DEMO_MATTERS.find((seed) => seed.id === matter.id),
+              refreshLegacyDemoFirmName(
+                refreshLegacySeedMatterDates(
+                  matter,
+                  DEMO_MATTERS.find((seed) => seed.id === matter.id),
+                ),
               ),
             )
           }
@@ -936,9 +941,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         }
         const matters = syncMattersWithCertRequests(
           mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]).map((matter) =>
-            refreshLegacySeedMatterDates(
-              matter,
-              DEMO_MATTERS.find((seed) => seed.id === matter.id),
+            refreshLegacyDemoFirmName(
+              refreshLegacySeedMatterDates(
+                matter,
+                DEMO_MATTERS.find((seed) => seed.id === matter.id),
+              ),
             ),
           ),
           fincenCertRequests,

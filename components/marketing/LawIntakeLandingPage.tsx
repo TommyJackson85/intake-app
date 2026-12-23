@@ -361,7 +361,7 @@ export default function LawIntakeLandingPage() {
             <span>CLIENT INTAKE</span>
             <span>MATTER TRACKING</span>
             <span>DOCUMENTS</span>
-            <span>AML WORKFLOWS</span>
+            <span>CLIENT PORTAL</span>
           </div>
         </section>
 
