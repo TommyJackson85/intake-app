@@ -9,7 +9,7 @@ export function createSupabaseBrowserClient() {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    throw new Error('Supabase browser client missing env vars');
+    return null;
   }
 
   return createBrowserClient<Database>(url, anonKey);
