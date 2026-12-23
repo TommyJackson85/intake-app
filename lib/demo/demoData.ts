@@ -50,7 +50,7 @@ const DEMO_MILESTONE_LOG_FIXTURES: DemoMilestoneLog[] = [
 
 export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = shiftDemoSeedDates(DEMO_MILESTONE_LOG_FIXTURES)
 
-/** Stable demo intake form tokens (also listed on intake not-found recovery). */
+/** Stable demo intake form tokens for staff share links and seeded client forms. */
 export const DEMO_SEED_INTAKE_TOKENS = {
   submitted: 'demo-token-seed-001',
   pendingClient: 'demo-token-seed-002',
