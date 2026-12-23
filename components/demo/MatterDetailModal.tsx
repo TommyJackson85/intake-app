@@ -72,7 +72,6 @@ import { buildFinCENReportabilityReviewDashboard, FINCEN_SECTION_IDS } from '@/l
 import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentModal'
 import CondoDiligenceSummaryCompareModal from '@/app/demo/_components/CondoDiligenceSummaryCompareModal'
 import CreateCondoDiligenceSummaryReviewTaskModal from '@/app/demo/_components/CreateCondoDiligenceSummaryReviewTaskModal'
-import MatterViewFeedbackInvite from '@/app/demo/_components/MatterViewFeedbackInvite'
 import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
 import { buildIntakeSummaryPayloadFromMatter } from '@/lib/demo/ai'
 import {
@@ -8218,16 +8217,6 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
             >
               Close
             </button>
-          </div>
-
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 18,
-              borderTop: '1px solid rgba(94,82,64,0.18)',
-            }}
-          >
-            <MatterViewFeedbackInvite />
           </div>
         </div>
       </div>

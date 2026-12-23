@@ -11,7 +11,6 @@ import DemoTimelineNotes from '@/components/demo/DemoTimelineNotes'
 import NewIntakeDemoModal from '@/app/demo/_components/NewIntakeDemoModal'
 import SystemContractMapCard from '@/app/demo/_components/SystemContractMapCard'
 import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemoScenariosCard'
-import DashboardLayoutFeedbackInvite from '@/app/demo/_components/DashboardLayoutFeedbackInvite'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
@@ -805,9 +804,6 @@ function DemoPageContent() {
         </div>
       </aside>
       </div>
-
-      {/* Full-width below the worklist/detail columns so the CTA cannot sit beside the matter panel. */}
-      <DashboardLayoutFeedbackInvite />
 
       <SystemContractMapCard />
 
