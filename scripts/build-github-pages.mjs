@@ -34,10 +34,10 @@ const EXPORT_INCOMPATIBLE_PATHS = [
   // Full dashboard app depends on server clients / cookies / APIs
   'app/dashboard',
   // Dynamic App Router segments without generateStaticParams
-  'app/demo/portal',
-  'app/demo/intake',
+  'app/demo/(client)/portal',
+  'app/demo/(client)/intake',
   // Matter detail is statically generated via generateStaticParams (seeded file_ids).
-  'app/demo/fincen-cert',
+  'app/demo/(client)/fincen-cert',
   'app/intake',
   // Request-time proxy (Next 16 middleware replacement) — unsupported for export
   'proxy.ts',

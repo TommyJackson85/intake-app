@@ -11,7 +11,7 @@ import {
   shouldNotFoundDemoMatterParam,
 } from '@/lib/demo/demoMattersFallback'
 import { findDemoMatterByDetailParam } from '@/lib/demo/demoMatterDetailRoutes'
-import DemoMatterByIdNotFound from '@/app/demo/matters/[id]/not-found'
+import DemoMatterByIdNotFound from '@/app/demo/(staff)/matters/[id]/not-found'
 
 afterEach(() => {
   cleanup()

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 
-import DemoMatterDetailRedirect from '@/app/demo/matters/[id]/DemoMatterDetailRedirect'
+import DemoMatterDetailRedirect from './DemoMatterDetailRedirect'
 import {
   findDemoMatterByDetailParam,
   getDemoMatterDetailStaticParams,
