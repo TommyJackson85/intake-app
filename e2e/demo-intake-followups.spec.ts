@@ -55,4 +55,29 @@ test.describe('Demo intake follow-up questions', () => {
     await expect(page.getByRole('status')).toContainText('Submitted on')
     await expect(page.locator('#cf-followup-lender')).toHaveValue('Example Bank')
   })
+
+  test('staff intake screen shows submitted follow-up answers', async ({ page }) => {
+    await page.goto(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
+    await expect(page.getByTestId('demo-intake-form')).toBeVisible()
+    await page.locator('#cf-buyerType').selectOption('individual')
+    await page.locator('#cf-followup-lender').fill('Example Bank')
+    await page.getByRole('button', { name: 'Submit Intake' }).click()
+    await expect(page.getByRole('status')).toContainText('Submitted on')
+
+    await page.goto('/demo/intakes')
+    const answers = page
+      .getByTestId(`demo-intake-followup-answers-${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
+      .filter({ visible: true })
+    await expect(answers).toBeVisible()
+    await expect(answers).toContainText('Follow-up answers')
+    await expect(answers).toContainText('Who is your lender, if you already have one?')
+    await expect(answers).toContainText('Example Bank')
+    await expect(
+      page.getByTestId(`demo-intake-followup-answers-${DEMO_SEED_INTAKE_TOKENS.submitted}`).filter({ visible: true }),
+    ).toHaveCount(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(answers).toBeVisible()
+    await expect(answers).toContainText('Example Bank')
+  })
 })

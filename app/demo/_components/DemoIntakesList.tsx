@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import type { CSSProperties, ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { intakeConflictCheckAllowsWorkflow } from '@/lib/demo/conflictCheckReview'
 import { effectiveIntakeSnapshot } from '@/lib/demo/demoIntakeFlow'
 import type { DemoConflictCheckStatus, DemoIntakeLead } from '@/lib/demo/types'
+import StaffIntakeFollowUpAnswers from '@/app/demo/_components/StaffIntakeFollowUpAnswers'
+import { listStaffIntakeFollowUpAnswers } from '@/lib/demo/intakeFollowups'
 
 const truncateStyle: CSSProperties = {
   overflow: 'hidden',
@@ -353,8 +355,10 @@ export default function DemoIntakesList({
           <tbody>
             {leads.map((lead) => {
               const clientBusy = clientBusyLeadId === lead.id
+              const followUpAnswers = listStaffIntakeFollowUpAnswers(lead.submittedIntake)
               return (
-                <tr key={lead.id} data-testid={`demo-intake-row-${lead.token}`} style={{ borderBottom: '1px solid rgba(94,82,64,0.12)' }}>
+                <Fragment key={lead.id}>
+                <tr data-testid={`demo-intake-row-${lead.token}`} style={{ borderBottom: followUpAnswers.length > 0 ? undefined : '1px solid rgba(94,82,64,0.12)' }}>
                   <td style={{ ...cellStyle, color: '#627c71', fontSize: 13 }}>
                     <Truncate title={new Date(lead.createdAt).toLocaleString()}>{new Date(lead.createdAt).toLocaleString()}</Truncate>
                   </td>
@@ -403,6 +407,14 @@ export default function DemoIntakesList({
                     <SubmittedBlock lead={lead} />
                   </td>
                 </tr>
+                {followUpAnswers.length > 0 ? (
+                  <tr data-testid={`demo-intake-followup-row-${lead.token}`}>
+                    <td colSpan={10} style={{ padding: '0 10px 12px', borderBottom: '1px solid rgba(94,82,64,0.12)' }}>
+                      <StaffIntakeFollowUpAnswers snapshot={lead.submittedIntake} token={lead.token} />
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               )
             })}
           </tbody>
@@ -463,6 +475,7 @@ export default function DemoIntakesList({
               <div>
                 <div style={{ fontSize: 11, color: '#627c71', fontWeight: 800, marginBottom: 4 }}>Client submitted</div>
                 <SubmittedBlock lead={lead} />
+                <StaffIntakeFollowUpAnswers snapshot={lead.submittedIntake} token={lead.token} />
               </div>
             </article>
           )
