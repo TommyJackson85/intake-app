@@ -13,6 +13,7 @@ import SystemContractMapCard from '@/app/demo/_components/SystemContractMapCard'
 import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemoScenariosCard'
 import DashboardLayoutFeedbackInvite from '@/app/demo/_components/DashboardLayoutFeedbackInvite'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
+import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import {
   buildCondoDiligenceWorkQueueRows,
   collectCondoDiligenceWorkQueueCompletablePrimaryTaskIds,
@@ -166,12 +167,7 @@ function DemoPageContent() {
     )
   }
 
-  const closingsNext7 = matters.filter((m) => {
-    const closing = new Date(m.key_dates.closing_date).getTime()
-    const now = new Date().getTime()
-    const in7 = now + 7 * 24 * 60 * 60 * 1000
-    return closing >= now && closing <= in7
-  }).length
+  const closingsNext7 = countClosingsWithinNextDays(matters)
 
   const inProgressTasks = matters.flatMap((m) => m.tasks).filter((t) => t.status === 'in_progress').length
   const awaitingTasks = matters.flatMap((m) => m.tasks).filter((t) => t.status === 'not_started').length
@@ -270,7 +266,11 @@ function DemoPageContent() {
           { label: 'Closings (next 7 days)', value: closingsNext7 },
           { label: 'Tasks not started', value: awaitingTasks },
         ].map((stat) => (
-          <div key={stat.label} style={{ background: 'white', padding: '16px', borderRadius: '8px', border: '1px solid rgba(94,82,64,0.2)' }}>
+          <div
+            key={stat.label}
+            data-testid={stat.label === 'Closings (next 7 days)' ? 'demo-closings-next-7' : undefined}
+            style={{ background: 'white', padding: '16px', borderRadius: '8px', border: '1px solid rgba(94,82,64,0.2)' }}
+          >
             <div style={{ fontSize: '12px', color: '#627c71', marginBottom: '10px' }}>{stat.label}</div>
             <div style={{ fontSize: '28px', fontWeight: 800, color: '#208096' }}>{stat.value}</div>
           </div>
@@ -738,7 +738,7 @@ function DemoPageContent() {
                   </td>
                   <td style={{ padding: '12px', color: '#134252' }}>{m.property.address}</td>
                   <td style={{ padding: '12px', color: '#627c71' }}>
-                    {new Date(m.key_dates.closing_date).toLocaleDateString()}
+                    {formatDemoClosingDate(m.key_dates.closing_date)}
                   </td>
                   <td style={{ padding: '12px', color: statusColor(m.status), fontWeight: 700 }}>{m.status}</td>
                 </tr>

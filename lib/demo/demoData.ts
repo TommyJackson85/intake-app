@@ -4,6 +4,7 @@
  */
 import type { DemoSeedData, MatterMilestoneStatus, DemoMilestoneLog } from '@/lib/demo/types'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
+import { shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 import {
   buildPropertyTaxDemoScenarioIntakeLeads,
   PROPERTY_TAX_DEMO_INTAKE_TOKENS,
@@ -27,7 +28,7 @@ export const MILESTONE_ORDER: MatterMilestoneStatus[] = [
   'contracts_signed', 'closing_date_set', 'closed',
 ]
 
-export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = [
+const DEMO_MILESTONE_LOG_FIXTURES: DemoMilestoneLog[] = [
   // matter-001 — Cleared to Close (financed residential purchase)
   { id: 'ml-001-1', matter_id: 'matter-001', status: 'instruction_received', label: 'Instruction received', logged_at: '2026-03-04T09:22:00.000Z', note: 'Fully executed FAR/BAR contract received.' },
   { id: 'ml-001-2', matter_id: 'matter-001', status: 'aml_checks_started', label: 'AML checks started', logged_at: '2026-03-04T11:00:00.000Z', note: 'ID verification initiated for buyer and seller.' },
@@ -44,8 +45,10 @@ export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = [
   { id: 'ml-002-5', matter_id: 'matter-002', status: 'title_search_complete', label: 'Title search complete', logged_at: '2026-03-13T11:08:00.000Z', note: 'Title commitment issued — clear.' },
   { id: 'ml-002-6', matter_id: 'matter-002', status: 'contracts_received', label: 'Contracts received', logged_at: '2026-03-18T10:00:00.000Z', note: 'Closing package prepared and sent to parties.' },
   { id: 'ml-002-7', matter_id: 'matter-002', status: 'contracts_signed', label: 'Contracts signed', logged_at: '2026-03-22T14:30:00.000Z', note: 'All parties signed — wire transfer pending.' },
-  { id: 'ml-002-8', matter_id: 'matter-002', status: 'closing_date_set', label: 'Closing date confirmed', logged_at: '2026-03-23T09:00:00.000Z', note: 'Closing confirmed for March 26 at Sarasota office.' },
+  { id: 'ml-002-8', matter_id: 'matter-002', status: 'closing_date_set', label: 'Closing date confirmed', logged_at: '2026-03-23T09:00:00.000Z', note: 'Closing confirmed at Sarasota office.' },
 ]
+
+export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = shiftDemoSeedDates(DEMO_MILESTONE_LOG_FIXTURES)
 
 /** Stable demo intake form tokens (also listed on intake not-found recovery). */
 export const DEMO_SEED_INTAKE_TOKENS = {
@@ -56,7 +59,7 @@ export const DEMO_SEED_INTAKE_TOKENS = {
   propertyTaxTaxDeedSurplus: PROPERTY_TAX_DEMO_INTAKE_TOKENS.taxDeedSurplus,
 } as const
 
-export const demoSeedData: DemoSeedData = {
+const demoSeedFixtures: DemoSeedData = {
   intakeLeads: [
     {
       id: 'intake-lead-seed-001',
@@ -204,7 +207,7 @@ export const demoSeedData: DemoSeedData = {
       email: 'ekline@sunshinetitle-demo.example',
     },
   ],
-  matters: [...DEMO_MATTERS],
+  matters: [],
   clients: [
     {
       id: 'client-001',
@@ -401,4 +404,9 @@ export const demoSeedData: DemoSeedData = {
       deletedAt: null,
     },
   ],
+}
+
+export const demoSeedData: DemoSeedData = {
+  ...shiftDemoSeedDates(demoSeedFixtures),
+  matters: [...DEMO_MATTERS],
 }

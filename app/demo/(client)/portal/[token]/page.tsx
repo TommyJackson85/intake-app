@@ -7,6 +7,7 @@ import type { MatterMilestoneStatus } from '@/lib/demo/types'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
 import { useDemoStore } from '@/lib/demo/store'
+import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 
 export default function ClientPortalPage() {
   const params = useParams()
@@ -141,7 +142,7 @@ export default function ClientPortalPage() {
             Expected Closing Date
           </div>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#16a34a' }}>
-            {new Date(matter.key_dates.closing_date).toLocaleDateString('en-US', {
+            {formatDemoClosingDate(matter.key_dates.closing_date, 'en-US', {
               weekday: 'long',
               year: 'numeric',
               month: 'long',

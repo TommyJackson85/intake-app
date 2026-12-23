@@ -9,6 +9,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
+import { refreshLegacySeedCalendarDate, refreshLegacySeedMatterDates } from '@/lib/demo/demoSeedDates'
 import type {
   DemoFinCEN,
   DemoFinCENCertRequest,
@@ -426,7 +427,12 @@ export function readDemoMattersFromStorage(): DemoMatter[] {
   const raw = safeLocalStorageGet(DEMO_MATTERS_STORAGE_KEY)
   const rows = readDemoPersistedData(raw, validateDemoMattersStoredArray)
   if (!rows) return []
-  return rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
+  return (rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]).map((matter) =>
+    refreshLegacySeedMatterDates(
+      matter,
+      DEMO_MATTERS.find((seed) => seed.id === matter.id),
+    ),
+  )
 }
 
 /** Stored rows win on id collision so FinCEN updates persist; seed fills any missing ids. */
@@ -666,7 +672,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           const storedRows = readDemoPersistedData(rawMatters, validateDemoMattersStoredArray)
           if (storedRows && storedRows.length > 0) {
             const stored = storedRows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
-            matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS])
+            matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS]).map((matter) =>
+              refreshLegacySeedMatterDates(
+                matter,
+                DEMO_MATTERS.find((seed) => seed.id === matter.id),
+              ),
+            )
           }
         }
         let fincenCertRequests = prev.fincenCertRequests
@@ -753,7 +764,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             const stored = storedRows.filter(
               (e): e is DemoCalendarEvent => e != null && typeof e.id === 'string',
             ) as DemoCalendarEvent[]
-            calendarEvents = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents)
+            calendarEvents = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
+              refreshLegacySeedCalendarDate(
+                event,
+                prev.calendarEvents.find((seed) => seed.id === event.id),
+              ),
+            )
           }
         }
         clients = reconcileDemoClientsWithMatters(clients, matters)
@@ -913,7 +929,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           }
         }
         const matters = syncMattersWithCertRequests(
-          mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]),
+          mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]).map((matter) =>
+            refreshLegacySeedMatterDates(
+              matter,
+              DEMO_MATTERS.find((seed) => seed.id === matter.id),
+            ),
+          ),
           fincenCertRequests,
         )
         return { ...prev, matters, fincenCertRequests }
@@ -1045,7 +1066,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         (row): row is DemoCalendarEvent => row != null && typeof row.id === 'string',
       ) as DemoCalendarEvent[]
       setState((prev) => {
-        const merged = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents)
+        const merged = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
+          refreshLegacySeedCalendarDate(
+            event,
+            prev.calendarEvents.find((seed) => seed.id === event.id),
+          ),
+        )
         return {
           ...prev,
           calendarEvents: reconcileDemoCalendarEventsWithMatters(merged, prev.matters),

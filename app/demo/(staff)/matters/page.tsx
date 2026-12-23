@@ -37,6 +37,7 @@ import {
 } from '@/lib/demo/demoMatterReviewTask'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
+import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { useSearchParams } from 'next/navigation'
 
 function statusColor(status: DemoMatter['status']) {
@@ -783,8 +784,8 @@ function DemoMattersContent() {
                           <div style={{ color: '#627c71', fontSize: '12px' }}>{m.property.address}</div>
                         </td>
                         <td style={{ padding: '14px', color: '#627c71' }}>
-                          <time dateTime={m.key_dates.closing_date}>
-                            {new Date(m.key_dates.closing_date).toLocaleDateString()}
+                          <time dateTime={m.key_dates.closing_date || undefined}>
+                            {formatDemoClosingDate(m.key_dates.closing_date)}
                           </time>
                         </td>
                         <td style={{ padding: '14px', color: statusColor(m.status), fontWeight: 800 }}>{m.status}</td>

@@ -6,9 +6,10 @@
  */
 import type { DemoMatter } from '@/lib/demo/types'
 import { buildPropertyTaxDemoScenarioMatters } from '@/lib/demo/propertyTaxDemoScenarios'
+import { shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 
-/** Typed seed collection for demo matters (stable IDs and statuses). */
-export const DEMO_MATTERS: readonly DemoMatter[] = [
+/** Typed seed collection for demo matters (stable IDs and statuses). Dates shift relative to today. */
+const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
   {
     id: 'matter-001',
     file_id: 'FL-2026-001',
@@ -319,6 +320,8 @@ export const DEMO_MATTERS: readonly DemoMatter[] = [
   },
   ...buildPropertyTaxDemoScenarioMatters(),
 ]
+
+export const DEMO_MATTERS: readonly DemoMatter[] = shiftDemoSeedDates(DEMO_MATTER_FIXTURES)
 
 /** Return the canonical demo matters collection. */
 export function getDemoMatters(): readonly DemoMatter[] {
