@@ -74,6 +74,8 @@ import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentMo
 import CondoDiligenceSummaryCompareModal from '@/app/demo/_components/CondoDiligenceSummaryCompareModal'
 import CreateCondoDiligenceSummaryReviewTaskModal from '@/app/demo/_components/CreateCondoDiligenceSummaryReviewTaskModal'
 import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
+import DemoPortalStatusReviewCard from '@/components/demo/DemoPortalStatusReviewCard'
+import { buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
 import { buildIntakeSummaryPayloadFromMatter } from '@/lib/demo/ai'
 import {
   buildCondoDiligenceInternalReport,
@@ -755,6 +757,10 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
 
   const intakeSummaryPayload = useMemo(
     () => (effectiveMatter ? buildIntakeSummaryPayloadFromMatter(effectiveMatter, matterDocumentRequests) : null),
+    [effectiveMatter, matterDocumentRequests],
+  )
+  const portalStatusPayload = useMemo(
+    () => (effectiveMatter ? buildPortalStatusPayload(effectiveMatter, matterDocumentRequests) : null),
     [effectiveMatter, matterDocumentRequests],
   )
 
@@ -3312,6 +3318,14 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
               )}
 
               <DemoAiDraftCard feature="intakeSummary" payload={intakeSummaryPayload} enabled={open} />
+              <div style={{ marginTop: 12 }}>
+                <DemoPortalStatusReviewCard
+                  matterId={effectiveMatter.id}
+                  payload={portalStatusPayload}
+                  staffId={staff[0]?.id ?? ''}
+                  enabled={open}
+                />
+              </div>
             </div>
           )}
 

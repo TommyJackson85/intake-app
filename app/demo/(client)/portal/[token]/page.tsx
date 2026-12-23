@@ -3,10 +3,11 @@
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
-import { useAiDraft, type PortalStatusDraft } from '@/lib/demo/ai'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { buildPortalStatusMessage, buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
-import { DEMO_PORTAL_AI_DRAFT_LABEL } from '@/lib/demo/demoAiDisclosure'
+import { DEMO_PORTAL_AI_REVIEWED_LABEL } from '@/lib/demo/demoAiDisclosure'
+import { portalStatusPayloadKey } from '@/lib/demo/demoPortalStatusReview'
+import { useApprovedPortalStatus } from '@/lib/demo/useApprovedPortalStatus'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
 import { matchDocumentToRequest } from '@/lib/demo/documentClassification'
@@ -82,14 +83,13 @@ export default function ClientPortalPage() {
     () => (matter ? buildPortalStatusPayload(matter, documentRequests) : null),
     [documentRequests, matter],
   )
-  const portalStatusDraft = useAiDraft('portalStatus', portalStatusPayload, { enabled: Boolean(matter) })
-  const portalStatusFromAi =
-    portalStatusDraft.status === 'success' &&
-    portalStatusDraft.data &&
-    'clientFacingSummary' in portalStatusDraft.data
-  const portalStatusMessage = portalStatusFromAi
-    ? (portalStatusDraft.data as PortalStatusDraft)
-    : portalStatusFallback
+  const statusPayloadKey = useMemo(
+    () => portalStatusPayloadKey(portalStatusPayload),
+    [portalStatusPayload],
+  )
+  const approvedPortalStatus = useApprovedPortalStatus(matter?.id ?? '', statusPayloadKey)
+  const portalStatusFromAi = Boolean(approvedPortalStatus)
+  const portalStatusMessage = approvedPortalStatus ?? portalStatusFallback
 
   if (!matter || !milestoneView || !portalStatusFallback) {
     return (
@@ -151,7 +151,7 @@ export default function ClientPortalPage() {
               data-testid="demo-portal-status-draft-label"
               style={{ margin: '8px 0 0', fontSize: 12, color: '#627c71', lineHeight: 1.45 }}
             >
-              {DEMO_PORTAL_AI_DRAFT_LABEL}
+              {DEMO_PORTAL_AI_REVIEWED_LABEL}
             </p>
           ) : null}
           {milestoneView.waitingOnDocuments && (

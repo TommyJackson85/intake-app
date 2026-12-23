@@ -4,6 +4,7 @@ import {
   DEMO_INTAKE_AI_ASSISTANT_NOTICE,
   DEMO_INTAKE_EXISTING_LAWYER_NOTICE,
   DEMO_PORTAL_AI_DRAFT_LABEL,
+  DEMO_PORTAL_AI_REVIEWED_LABEL,
 } from '@/lib/demo/demoAiDisclosure'
 
 describe('demo AI disclosure copy', () => {
@@ -12,6 +13,9 @@ describe('demo AI disclosure copy', () => {
     expect(DEMO_PORTAL_AI_DRAFT_LABEL).toContain('AI assistant')
     expect(DEMO_PORTAL_AI_DRAFT_LABEL).toContain('not a lawyer')
     expect(DEMO_PORTAL_AI_DRAFT_LABEL).not.toContain('AI draft - staff to review')
+    expect(DEMO_PORTAL_AI_REVIEWED_LABEL).toContain('Reviewed status update')
+    expect(DEMO_PORTAL_AI_REVIEWED_LABEL).toContain('the firm reviewed it')
+    expect(DEMO_PORTAL_AI_REVIEWED_LABEL).not.toContain('AI draft - staff to review')
   })
 
   it('tells intake clients the assistant is AI and asks about an existing lawyer', () => {
@@ -25,7 +29,8 @@ describe('demo AI disclosure copy', () => {
   it('keeps the staff review label off the client portal and intake pages', () => {
     const portal = readFileSync('app/demo/(client)/portal/[token]/page.tsx', 'utf8')
     const intake = readFileSync('app/demo/(client)/intake/[token]/page.tsx', 'utf8')
-    expect(portal).toContain('DEMO_PORTAL_AI_DRAFT_LABEL')
+    expect(portal).toContain('DEMO_PORTAL_AI_REVIEWED_LABEL')
+    expect(portal).not.toContain('useAiDraft')
     expect(intake).toContain('DEMO_INTAKE_AI_ASSISTANT_NOTICE')
     expect(intake).toContain('DEMO_INTAKE_EXISTING_LAWYER_NOTICE')
     expect(portal).not.toContain('AI draft - staff to review')

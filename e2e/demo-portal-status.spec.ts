@@ -56,10 +56,54 @@ test.describe('Demo portal status message', () => {
     await expect(message).not.toContainText('payoff')
     await expect(message).not.toContainText('Cleared to Close')
     await expect(page.getByText('AI draft - staff to review')).toHaveCount(0)
-    const draftLabel = page.getByTestId('demo-portal-status-draft-label')
-    await expect(draftLabel).toBeVisible()
-    await expect(draftLabel).toContainText('Draft status update')
-    await expect(draftLabel).toContainText('not a lawyer')
+    await expect(page.getByTestId('demo-portal-status-draft-label')).toHaveCount(0)
+  })
+
+  test('portal shows AI status text only after staff approve the draft', async ({ page }) => {
+    await page.route('**/api/demo-ai', async (route) => {
+      const body = route.request().postDataJSON() as { feature?: string }
+      if (body.feature !== 'portalStatus') {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          feature: 'portalStatus',
+          source: 'mock',
+          data: {
+            statusLabel: 'Closing date confirmed',
+            clientFacingSummary: 'Staff-approved portal update for this closing file.',
+            pendingItems: [],
+          },
+        }),
+      })
+    })
+
+    await page.goto('/demo/portal/demo-portal-matter-001')
+    await expect(page.getByTestId('demo-portal-status-message')).toContainText('Your closing date is confirmed.')
+    await expect(page.getByTestId('demo-portal-status-message')).not.toContainText('Staff-approved portal update')
+    await expect(page.getByTestId('demo-portal-status-draft-label')).toHaveCount(0)
+
+    await page.goto('/demo/matters?matter=FL-2026-001')
+    const review = page.getByTestId('demo-portal-status-review-card')
+    await expect(review).toBeVisible({ timeout: 20_000 })
+    await expect(review.getByTestId('demo-portal-status-review-label')).toHaveText('AI draft - staff to review')
+    await expect(review.getByTestId('demo-portal-status-review-body')).toContainText('Staff-approved portal update', {
+      timeout: 15_000,
+    })
+    await review.getByTestId('demo-portal-status-approve').click()
+    await expect(review.getByTestId('demo-portal-status-review-label')).toHaveText('Portal status approved')
+
+    await page.goto('/demo/portal/demo-portal-matter-001')
+    await expect(page.getByTestId('demo-portal-status-message')).toContainText('Staff-approved portal update')
+    const reviewed = page.getByTestId('demo-portal-status-draft-label')
+    await expect(reviewed).toBeVisible()
+    await expect(reviewed).toContainText('Reviewed status update')
+    await expect(reviewed).toContainText('not a lawyer')
+    await expect(page.getByText('AI draft - staff to review')).toHaveCount(0)
   })
 
   test('closed and intake portals show plain-language status lines', async ({ page }) => {
