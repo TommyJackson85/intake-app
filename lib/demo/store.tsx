@@ -120,6 +120,7 @@ import {
   parseStoredDemoCondoDiligenceActivities,
 } from '@/lib/demo/demoCondoDiligenceActivity'
 import { notifyDemoAiConsentNoticeChanged } from '@/lib/demo/demoAiConsentNotice'
+import { notifyDemoAiAuditLogChanged } from '@/lib/demo/demoAiAuditLog'
 import {
   DEMO_CALENDAR_EVENTS_STORAGE_KEY,
   DEMO_CLIENTS_STORAGE_KEY,
@@ -1145,6 +1146,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     persistFinCENCertRequests(next.fincenCertRequests)
     persistIntakeLeads(next.intakeLeads)
     notifyDemoAiConsentNoticeChanged()
+    notifyDemoAiAuditLogChanged()
   }, [])
 
   const value = useMemo<DemoContextType>(() => {
