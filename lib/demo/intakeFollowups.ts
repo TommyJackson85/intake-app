@@ -204,6 +204,36 @@ export function buildIntakeFollowupsPayload(snapshot: DemoIntakeSnapshot): Recor
   }
 }
 
+/**
+ * Show the follow-up draft on the client form without changing answer ids.
+ * Unsafe or incomplete draft rows keep the deterministic question.
+ */
+export function applyIntakeFollowupDraft(
+  deterministic: IntakeFollowupQuestion[],
+  draft: unknown,
+): IntakeFollowupQuestion[] {
+  if (!draft || typeof draft !== 'object' || !('followups' in draft)) return deterministic
+  const rows = (draft as { followups?: unknown }).followups
+  if (!Array.isArray(rows)) return deterministic
+
+  const drafted = rows.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const row = item as Record<string, unknown>
+    if (typeof row.question !== 'string' || typeof row.reason !== 'string') return []
+    const question = row.question.trim()
+    const reason = row.reason.trim()
+    if (!question || !reason) return []
+    return [{ question, reason }]
+  })
+
+  return deterministic.map((item, index) => {
+    const match = drafted.find((row) => row.question === item.question) ?? drafted[index]
+    if (!match) return item
+    const next = { id: item.id, question: match.question, reason: match.reason }
+    return intakeFollowupIsClientSafe(next) ? next : item
+  })
+}
+
 export function followupsFromPayload(payload: Record<string, unknown>): IntakeFollowupQuestion[] | null {
   const value = payload.followups
   if (!Array.isArray(value)) return null

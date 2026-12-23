@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mockDemoAiDraft } from '@/lib/demo/demoAiDraft'
 import { intakeFollowupsDraftSchema } from '@/lib/demo/demoAiShared'
 import {
+  applyIntakeFollowupDraft,
   buildIntakeFollowups,
   buildIntakeFollowupsPayload,
   listStaffIntakeFollowUpAnswers,
@@ -89,5 +90,29 @@ describe('demo intake follow-ups', () => {
   it('returns no staff follow-up rows when answers are missing', () => {
     expect(listStaffIntakeFollowUpAnswers(BASE)).toEqual([])
     expect(listStaffIntakeFollowUpAnswers(null)).toEqual([])
+  })
+
+  it('uses a client-safe follow-up draft and keeps the deterministic question ids', () => {
+    const deterministic = buildIntakeFollowups(BASE)
+    const applied = applyIntakeFollowupDraft(deterministic, {
+      followups: deterministic.map((item) =>
+        item.id === 'lender'
+          ? { question: 'Which lender should the firm contact?', reason: item.reason }
+          : { question: item.question, reason: item.reason },
+      ),
+    })
+
+    expect(applied.map((item) => item.id)).toEqual(deterministic.map((item) => item.id))
+    expect(applied.find((item) => item.id === 'lender')?.question).toBe('Which lender should the firm contact?')
+  })
+
+  it('keeps the deterministic follow-up when the draft asks for an SSN', () => {
+    const deterministic = buildIntakeFollowups(BASE)
+    const applied = applyIntakeFollowupDraft(deterministic, {
+      followups: [{ question: 'What is your full SSN?', reason: 'The firm needs a tax identifier.' }],
+    })
+
+    expect(applied).toEqual(deterministic)
+    expect(JSON.stringify(applied)).not.toMatch(/ssn/i)
   })
 })

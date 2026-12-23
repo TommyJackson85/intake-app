@@ -56,6 +56,68 @@ test.describe('Demo intake follow-up questions', () => {
     await expect(page.locator('#cf-followup-lender')).toHaveValue('Example Bank')
   })
 
+  test('client intake shows the follow-up AI draft and ignores an unsafe draft', async ({ page }) => {
+    await page.route('**/api/demo-ai', async (route) => {
+      const body = route.request().postDataJSON() as {
+        feature?: string
+        payload?: { followups?: Array<{ id?: string; question?: string; reason?: string }> }
+      }
+      if (body.feature !== 'intakeFollowups') {
+        await route.continue()
+        return
+      }
+      const followups = (body.payload?.followups ?? []).map((item) =>
+        item.id === 'lender'
+          ? { question: 'Which lender should the firm contact?', reason: item.reason ?? '' }
+          : { question: item.question ?? '', reason: item.reason ?? '' },
+      )
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          feature: 'intakeFollowups',
+          source: 'mock',
+          data: { followups },
+        }),
+      })
+    })
+
+    await page.goto(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
+    await expect(page.getByTestId('demo-intake-form')).toBeVisible()
+    const lender = page.getByTestId('demo-intake-followup-lender')
+    await expect(lender).toContainText('Which lender should the firm contact?')
+    await expect(page.getByText('AI draft - staff to review')).toHaveCount(0)
+    await expect(lender).not.toContainText('SSN')
+
+    await page.unroute('**/api/demo-ai')
+    await page.route('**/api/demo-ai', async (route) => {
+      const body = route.request().postDataJSON() as { feature?: string }
+      if (body.feature !== 'intakeFollowups') {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          feature: 'intakeFollowups',
+          source: 'mock',
+          data: {
+            followups: [{ question: 'What is your full SSN?', reason: 'The firm needs a tax identifier.' }],
+          },
+        }),
+      })
+    })
+
+    await page.reload()
+    await expect(page.getByTestId('demo-intake-followup-lender')).toContainText(
+      'Who is your lender, if you already have one?',
+    )
+    await expect(page.getByText('What is your full SSN?')).toHaveCount(0)
+  })
+
   test('staff intake screen shows submitted follow-up answers', async ({ page }) => {
     await page.goto(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
     await expect(page.getByTestId('demo-intake-form')).toBeVisible()
