@@ -463,12 +463,12 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   })
 
   const fincenReportabilityDashboard = useMemo(() => {
-    if (!effectiveMatter) return null
+    if (!effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENReportabilityReviewDashboard(effectiveMatter)
   }, [effectiveMatter])
 
   const fincenBeneficialOwnershipDashboard = useMemo(() => {
-    if (!effectiveMatter) return null
+    if (!effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENBeneficialOwnershipReviewDashboard(effectiveMatter)
   }, [effectiveMatter])
 
@@ -728,6 +728,12 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     }
   }, [activeTab, showCondoDiligenceTab])
 
+  useEffect(() => {
+    if (activeTab === 'FinCEN / AML' && !fincenRequired) {
+      setActiveTab('Overview')
+    }
+  }, [activeTab, fincenRequired])
+
   const { panelRef: matterDialogPanelRef } = useAccessibleDialog({
     open,
     onClose,
@@ -746,7 +752,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     'Documents',
     ...(showCondoDiligenceTab ? (['Condo Diligence'] as const) : []),
     'Notes',
-    'FinCEN / AML',
+    ...(fincenRequired ? (['FinCEN / AML'] as const) : []),
   ]
 
   const intakeSummaryPayload = useMemo(
@@ -8115,7 +8121,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
             </div>
           )}
 
-          {activeTab === 'FinCEN / AML' && <DemoFinCENTab matter={effectiveMatter} />}
+          {activeTab === 'FinCEN / AML' && fincenRequired && <DemoFinCENTab matter={effectiveMatter} />}
 
           <DocumentPreviewModal
             previewDocument={

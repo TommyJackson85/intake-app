@@ -216,7 +216,7 @@ export function MobileBottomNav({ isDemo = false }: { isDemo?: boolean }) {
         boxShadow: '0 -2px 10px rgba(0,0,0,0.2)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '4px 0' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'stretch', padding: '4px 0' }}>
         {links.map((link) => {
           const isActive =
             link.href === base
@@ -226,12 +226,16 @@ export function MobileBottomNav({ isDemo = false }: { isDemo?: boolean }) {
             <Link
               key={link.href}
               href={link.href}
+              data-testid={`mobile-bottom-nav-${link.label.toLowerCase()}`}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '2px',
-                padding: '4px 8px',
+                flex: '1 1 0',
+                minWidth: 0,
+                padding: '4px 4px',
                 borderRadius: '8px',
                 textDecoration: 'none',
                 color: isActive ? 'white' : '#99f6e4',
@@ -243,9 +247,12 @@ export function MobileBottomNav({ isDemo = false }: { isDemo?: boolean }) {
                 {link.icon}
               </span>
               <span
+                data-testid={`mobile-bottom-nav-label-${link.label.toLowerCase()}`}
                 style={{
                   fontSize: '10px',
                   fontWeight: 500,
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
                   color: isActive ? 'white' : '#99f6e4',
                 }}
               >

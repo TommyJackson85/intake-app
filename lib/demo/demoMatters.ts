@@ -133,7 +133,7 @@ const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
       reportStatus: 'in_progress',
       completedFields: 108,
       reportingParty: {
-        firmName: 'Sunshine Title & Closings, P.A.',
+        firmName: 'Harbor Point Closings, P.A.',
         firmAddress: '1800 S Orange Ave, Suite 200, Orlando, FL 32806',
         firmEin: '59-3847201',
         filingAttorney: 'Katherine Ruiz, Esq.',
