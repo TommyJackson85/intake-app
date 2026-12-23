@@ -1,8 +1,14 @@
 /**
- * Single closing-readiness model for the demo matter workspace.
- * The Cleared to Close label and the Overview readiness card both read this result.
+ * Closing-readiness model for the demo matter workspace.
+ * Readiness is derived from the checklist, closing date, and open document requests.
+ * It does not rewrite the stored matter stage.
  */
-import { deriveMatterStatus, type DerivedDemoMatterStatus } from '@/lib/demo-utils'
+import {
+  closingReadinessLabel,
+  matterStage,
+  type ClosingReadinessLabel,
+  type MatterStage,
+} from '@/lib/demo/matterStatus'
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 
@@ -15,8 +21,9 @@ export const CLEARED_TO_CLOSE_TASKS = [
 ] as const
 
 export type MatterClosingReadiness = {
-  status: DerivedDemoMatterStatus
+  stage: MatterStage
   clearedToClose: boolean
+  label: ClosingReadinessLabel
   why: string[]
   message: string
 }
@@ -47,18 +54,15 @@ function incompleteTaskWhy(task: DemoTask | undefined, title: string): string | 
 }
 
 /**
- * Display status for staff labels. A Cleared to Close claim is kept only when
+ * Closing readiness for staff labels. Cleared to close is kept only when
  * the checklist, closing date, and open document requests all agree.
- * Other stored pipeline labels stay in place so seeded Title Search files do not
- * collapse back to Intake.
  */
 export function buildMatterClosingReadiness(
   matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates'>,
   documentRequests: readonly DemoDocumentRequest[] = [],
-  now: Date = new Date(),
+  _now: Date = new Date(),
 ): MatterClosingReadiness {
   const tasks = activeTasks(matter)
-  const derived = deriveMatterStatus(tasks, matter.key_dates?.closing_date, now)
   const why: string[] = []
 
   for (const title of CLEARED_TO_CLOSE_TASKS) {
@@ -82,38 +86,24 @@ export function buildMatterClosingReadiness(
     )
   }
 
-  const checklistClear =
+  const clearedToClose =
     CLEARED_TO_CLOSE_TASKS.every((title) => taskByTitle(tasks, title)?.status === 'completed') &&
     signing?.status !== 'completed' &&
     Boolean((matter.key_dates?.closing_date || '').trim()) &&
     openCount === 0
 
-  let status: DerivedDemoMatterStatus = matter.status
-  if (checklistClear) {
-    status = 'Cleared to Close'
-  } else if (matter.status === 'Cleared to Close' || derived === 'Cleared to Close') {
-    status = derived === 'Cleared to Close' ? 'Title Search' : derived
-  }
-
-  const clearedToClose = status === 'Cleared to Close'
+  const stage = matterStage(matter.status)
   const message = clearedToClose
     ? 'Cleared-to-close checklist conditions are met, the closing date is set, and no client document requests remain open.'
-    : status === 'Scheduled for Closing' || status === 'Closed/Post-Closing'
-      ? 'Signing is already scheduled or the file has moved past closing. This is not a Cleared to Close label.'
+    : stage === 'Scheduled for Closing' || stage === 'Closed/Post-Closing'
+      ? 'Signing is already scheduled or the file has moved past closing. This is not a cleared-to-close result.'
       : 'This matter is not cleared to close.'
 
   return {
-    status,
+    stage,
     clearedToClose,
+    label: closingReadinessLabel(clearedToClose),
     why: clearedToClose ? [] : why,
     message,
   }
-}
-
-export function matterStatusFromReadiness(
-  matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates'>,
-  documentRequests: readonly DemoDocumentRequest[] = [],
-  now: Date = new Date(),
-): DerivedDemoMatterStatus {
-  return buildMatterClosingReadiness(matter, documentRequests, now).status
 }

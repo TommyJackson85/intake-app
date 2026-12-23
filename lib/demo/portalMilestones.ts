@@ -4,12 +4,8 @@
  * and request updates move the client timeline. AML steps are omitted from the client view.
  */
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
-import type {
-  DemoDocumentRequest,
-  DemoMatter,
-  DemoMatterStatus,
-  DemoTask,
-} from '@/lib/demo/types'
+import { matterStage, type MatterStage } from '@/lib/demo/matterStatus'
+import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 
 export type PortalMilestoneId =
   | 'instruction_received'
@@ -57,10 +53,9 @@ const PIPELINE_ORDER: PortalMilestoneId[] = [
   'closed',
 ]
 
-const STATUS_RANK: Record<DemoMatterStatus, number> = {
+const STAGE_RANK: Record<MatterStage, number> = {
   Intake: 0,
   'Title Search': 1,
-  'Cleared to Close': 2,
   'Scheduled for Closing': 3,
   'Closed/Post-Closing': 4,
 }
@@ -81,8 +76,8 @@ function taskCompleted(task: DemoTask | undefined): boolean {
   return task?.status === 'completed'
 }
 
-function statusRank(status: string): number {
-  return STATUS_RANK[status as DemoMatterStatus] ?? 0
+function stageRank(status: string): number {
+  return STAGE_RANK[matterStage(status)] ?? 0
 }
 
 function closingDate(matter: DemoMatter): string {
@@ -158,7 +153,7 @@ export function buildPortalMilestoneView(input: {
 }): PortalMilestoneView {
   const { matter } = input
   const tasks = activeTasks(matter)
-  const rank = statusRank(matter.status)
+  const rank = stageRank(matter.status)
   const date = closingDate(matter)
   const requests = matterRequests(matter.id, input.documentRequests)
   const openDocumentRequestCount = requests.filter((request) => request.status === 'open').length
@@ -183,8 +178,8 @@ export function buildPortalMilestoneView(input: {
     title_search_started: taskStarted(titleSearch) || rank >= 1,
     title_search_complete: titleSearchComplete,
     contracts_received: contractsReceived,
-    // A confirmed closing date stays visible from live task state, even when the
-    // file is not labeled Cleared to Close.
+    // A confirmed closing date stays visible from live task state.
+    // Closing readiness is a separate staff result and is not a portal label.
     closing_date_set: Boolean(date) && (contractsReceived || rank >= 2),
     contracts_signed: taskCompleted(scheduleSigning) || rank >= 3,
     closed: rank >= 4,

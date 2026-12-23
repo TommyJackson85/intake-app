@@ -64,7 +64,8 @@ import { displayOrFallback, parseOtherPartyInfo } from '@/lib/demo/matterPartyDi
 import DemoFinCENTab from '@/components/demo/DemoFinCENTab'
 import PropertyTaxMatterOverviewPanel from '@/components/demo/PropertyTaxMatterOverviewPanel'
 import TransactionContextOverviewPanel from '@/components/demo/TransactionContextOverviewPanel'
-import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
+import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
+import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { buildFinCENBeneficialOwnershipReviewDashboard } from '@/lib/demo/fincenBeneficialOwnership'
@@ -200,11 +201,7 @@ type MatterDetailModalProps = {
 }
 
 function statusColor(status: DemoMatterStatus) {
-  if (status === 'Closed/Post-Closing') return '#2f855a'
-  if (status === 'Scheduled for Closing') return '#805ad5'
-  if (status === 'Cleared to Close') return '#208096'
-  if (status === 'Title Search') return '#975a16'
-  return '#627c71'
+  return matterStageColor(status)
 }
 
 function formatMoneyUSD(amount: number) {
@@ -764,8 +761,12 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
 
   if (!effectiveMatter) return null
 
-  const status = buildMatterClosingReadiness(effectiveMatter, matterDocumentRequests).status
+  const status = matterStage(effectiveMatter.status)
   const statusHex = statusColor(status)
+  const portalProgress = buildPortalMilestoneView({
+    matter: effectiveMatter,
+    documentRequests: matterDocumentRequests,
+  }).currentLabel
   const otherParty = parseOtherPartyInfo(effectiveMatter.specialNotes)
 
   const keyDateItems: KeyDateItem[] = [
@@ -872,6 +873,12 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
               }}
             >
               {status}
+            </span>
+            <span
+              data-testid="matter-detail-portal-progress"
+              style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}
+            >
+              Client portal: {portalProgress}
             </span>
           </div>
 

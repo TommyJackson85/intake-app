@@ -38,11 +38,11 @@ function clientSafePendingItem(reason: string, openDocumentRequestCount: number)
   return 'Your firm is still working through a closing step.'
 }
 
-function leadSentence(currentLabel: string, readinessStatus: string): string {
-  if (readinessStatus === 'Closed/Post-Closing' || currentLabel === 'Transaction closed') {
+function leadSentence(currentLabel: string, matterStage: string): string {
+  if (matterStage === 'Closed/Post-Closing' || currentLabel === 'Transaction closed') {
     return 'This transaction is closed.'
   }
-  if (readinessStatus === 'Scheduled for Closing' || currentLabel === 'Contracts signed') {
+  if (matterStage === 'Scheduled for Closing' || currentLabel === 'Contracts signed') {
     return 'Signing is scheduled or complete.'
   }
   if (currentLabel === 'Closing date confirmed') {
@@ -75,7 +75,7 @@ export function buildPortalStatusMessage(
   const milestones = buildPortalMilestoneView({ matter, documentRequests })
   const pendingItems: string[] = []
 
-  if (readiness.status !== 'Closed/Post-Closing') {
+  if (readiness.stage !== 'Closed/Post-Closing') {
     for (const reason of readiness.why) {
       const upcoming = /is not completed|missing from the checklist/i.test(reason)
       if (upcoming && !/closing date is not set/i.test(reason)) continue
@@ -91,7 +91,7 @@ export function buildPortalStatusMessage(
     }
   }
 
-  const lead = leadSentence(milestones.currentLabel, readiness.status)
+  const lead = leadSentence(milestones.currentLabel, readiness.stage)
   const summaryItems = pendingItems.filter((item) => !/requested document/.test(item))
   const detail =
     summaryItems.length === 0
@@ -107,7 +107,7 @@ export function buildPortalStatusMessage(
     statusLabel: portalStatusTextIsClientSafe(statusLabel) ? statusLabel : 'File update',
     clientFacingSummary: portalStatusTextIsClientSafe(clientFacingSummary)
       ? clientFacingSummary
-      : leadSentence(milestones.currentLabel, readiness.status),
+      : leadSentence(milestones.currentLabel, readiness.stage),
     pendingItems: pendingItems.filter(portalStatusTextIsClientSafe).slice(0, 8),
   }
 }

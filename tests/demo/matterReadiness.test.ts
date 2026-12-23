@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoSeedData } from '@/lib/demo/demoData'
 import { getDemoMatters } from '@/lib/demo/demoMatters'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
+import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 
 function matterById(id: string): DemoMatter {
@@ -22,26 +23,39 @@ function completedTasks(): DemoTask[] {
 }
 
 describe('matter closing readiness', () => {
-  it('does not label matter-001 Cleared to Close and lists the open reasons', () => {
-    const readiness = buildMatterClosingReadiness(matterById('matter-001'), demoSeedData.documentRequests)
+  it('keeps matter-001 on Title Search and not cleared to close', () => {
+    const matter = matterById('matter-001')
+    const readiness = buildMatterClosingReadiness(matter, demoSeedData.documentRequests)
+    expect(readiness.stage).toBe('Title Search')
     expect(readiness.clearedToClose).toBe(false)
-    expect(readiness.status).toBe('Title Search')
-    expect(readiness.status).not.toBe('Cleared to Close')
+    expect(readiness.label).toBe('Not cleared to close')
     expect(readiness.why.join(' ')).toMatch(/Request payoff from seller lender is in progress/)
     expect(readiness.why.join(' ')).toMatch(/Prepare Closing Disclosure\/ALTA is in progress/)
     expect(readiness.why.join(' ')).toMatch(/1 client document request still open/)
     expect(readiness.message).toMatch(/not cleared to close/i)
   })
 
-  it('returns Cleared to Close only when the checklist, date, and requests agree', () => {
+  it('names the client portal label separately from the staff stage', () => {
+    const matter = matterById('matter-001')
+    const portal = buildPortalMilestoneView({
+      matter,
+      documentRequests: demoSeedData.documentRequests,
+    })
+    expect(matter.status).toBe('Title Search')
+    expect(portal.currentLabel).toBe('Closing date confirmed')
+    expect(portal.currentLabel).not.toBe(matter.status)
+  })
+
+  it('returns cleared to close only when the checklist, date, and requests agree', () => {
     const matter: DemoMatter = {
       ...matterById('matter-001'),
       status: 'Title Search',
       tasks: completedTasks(),
     }
     const readiness = buildMatterClosingReadiness(matter, [])
-    expect(readiness.status).toBe('Cleared to Close')
+    expect(readiness.stage).toBe('Title Search')
     expect(readiness.clearedToClose).toBe(true)
+    expect(readiness.label).toBe('Cleared to close')
     expect(readiness.why).toEqual([])
   })
 
@@ -53,15 +67,16 @@ describe('matter closing readiness', () => {
     }
     const openRequest = demoSeedData.documentRequests.find((request) => request.id === 'docreq-001') as DemoDocumentRequest
     const readiness = buildMatterClosingReadiness(matter, [openRequest])
+    expect(readiness.stage).toBe('Title Search')
     expect(readiness.clearedToClose).toBe(false)
-    expect(readiness.status).toBe('Title Search')
+    expect(readiness.label).toBe('Not cleared to close')
     expect(readiness.why).toContain('1 client document request still open')
   })
 
-  it('keeps seeded Title Search labels that are not claiming Cleared to Close', () => {
-    expect(buildMatterClosingReadiness(matterById('matter-005'), []).status).toBe('Title Search')
-    expect(buildMatterClosingReadiness(matterById('matter-003'), []).status).toBe('Title Search')
-    expect(buildMatterClosingReadiness(matterById('matter-002'), []).status).toBe('Scheduled for Closing')
-    expect(buildMatterClosingReadiness(matterById('matter-004'), []).status).toBe('Closed/Post-Closing')
+  it('keeps seeded matter stages that are not claiming Cleared to Close', () => {
+    expect(buildMatterClosingReadiness(matterById('matter-005'), []).stage).toBe('Title Search')
+    expect(buildMatterClosingReadiness(matterById('matter-003'), []).stage).toBe('Title Search')
+    expect(buildMatterClosingReadiness(matterById('matter-002'), []).stage).toBe('Scheduled for Closing')
+    expect(buildMatterClosingReadiness(matterById('matter-004'), []).stage).toBe('Closed/Post-Closing')
   })
 })
