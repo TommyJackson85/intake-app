@@ -72,6 +72,8 @@ import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentMo
 import CondoDiligenceSummaryCompareModal from '@/app/demo/_components/CondoDiligenceSummaryCompareModal'
 import CreateCondoDiligenceSummaryReviewTaskModal from '@/app/demo/_components/CreateCondoDiligenceSummaryReviewTaskModal'
 import MatterViewFeedbackInvite from '@/app/demo/_components/MatterViewFeedbackInvite'
+import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
+import { buildIntakeSummaryPayloadFromMatter } from '@/lib/demo/ai'
 import {
   buildCondoDiligenceInternalReport,
   buildCondoDiligenceOperationalSummary,
@@ -746,6 +748,11 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     'Notes',
     'FinCEN / AML',
   ]
+
+  const intakeSummaryPayload = useMemo(
+    () => (effectiveMatter ? buildIntakeSummaryPayloadFromMatter(effectiveMatter) : null),
+    [effectiveMatter],
+  )
 
   if (!open) return null
 
@@ -3288,6 +3295,8 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                   <div>{effectiveMatter.specialNotes}</div>
                 </div>
               )}
+
+              <DemoAiDraftCard feature="intakeSummary" payload={intakeSummaryPayload} enabled={open} />
             </div>
           )}
 

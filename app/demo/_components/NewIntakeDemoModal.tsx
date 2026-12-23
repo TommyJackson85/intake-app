@@ -18,6 +18,8 @@ import {
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
 import NewIntakeFormFeedbackInvite from '@/app/demo/_components/NewIntakeFormFeedbackInvite'
+import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
+import { buildIntakeSummaryPayloadFromIntakeForm } from '@/lib/demo/ai'
 
 type Props = {
   isOpen: boolean
@@ -258,6 +260,23 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
     [values, nextFileId, emailSubject, emailBody, emailRecipientName, emailRecipientEmail, linkToken, origin]
   )
   const preview = phase === 'generated' && generated ? generated : live
+  const intakeSummaryPayload = useMemo(
+    () =>
+      buildIntakeSummaryPayloadFromIntakeForm({
+        clientName: values.clientName,
+        clientEmail: values.clientEmail,
+        clientPhone: values.clientPhone,
+        transactionRole: values.transactionRole,
+        transactionRoleOther: values.transactionRoleOther,
+        matterType: values.matterType,
+        propertyAddress: values.propertyAddress,
+        propertyType: values.propertyType,
+        county: values.county,
+        targetClosingDate: values.targetClosingDate,
+        notes: values.notes,
+      }),
+    [values],
+  )
   const condoDiligenceMayApply = useMemo(
     () =>
       isCondoDiligenceEligible({
@@ -823,6 +842,8 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                   </button>
                 </div>
               </section>
+
+              <DemoAiDraftCard feature="intakeSummary" payload={intakeSummaryPayload} enabled={isOpen} />
             </div>
           </div>
 
