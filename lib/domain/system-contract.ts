@@ -120,7 +120,7 @@ export const systemContract = {
     {
       id: 'multiple-status-concepts',
       summary:
-        'Several independent "status" concepts exist: `DemoMatter.status` (UI pipeline), task-derived status via `deriveMatterStatus` in `lib/demo-utils.ts`, optional milestone logs (`MatterMilestoneStatus`) for portal narrative, document/request statuses, condo diligence matter/doc statuses, FinCEN report/cert statuses.',
+        'Several independent "status" concepts exist: stored matter stage (`DemoMatter.status`, shared labels in `lib/demo/matterStatus.ts`), derived closing readiness (`buildMatterClosingReadiness`), task-derived status via `deriveMatterStatus` in `lib/demo-utils.ts`, client portal milestone labels, document/request statuses, condo diligence matter/doc statuses, FinCEN report/cert statuses.',
       mitigation:
         'Do not collapse these in the contract; name them by domain. Adapters map each to the closest canonical concept.',
     },

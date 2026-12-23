@@ -37,14 +37,11 @@ import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
+import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import { useSearchParams } from 'next/navigation'
 
 function statusColor(status: DemoMatter['status']) {
-  if (status === 'Closed/Post-Closing') return '#2f855a'
-  if (status === 'Scheduled for Closing') return '#805ad5'
-  if (status === 'Cleared to Close') return '#208096'
-  if (status === 'Title Search') return '#975a16'
-  return '#627c71'
+  return matterStageColor(status)
 }
 
 function fincenListSignalPresentation(matter: DemoMatter): { label: string; bg: string; color: string; border: string } | null {
@@ -325,11 +322,11 @@ function DemoMattersContent() {
           />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#627c71' }}>Status</span>
+          <span style={{ fontSize: 12, fontWeight: 800, color: '#627c71' }}>Matter stage</span>
           <select
             value={listQuery.status}
             onChange={(e) => updateListFilters({ status: e.target.value })}
-            aria-label="Filter by status"
+            aria-label="Filter by matter stage"
             data-testid="demo-matters-status-filter"
             style={{
               padding: '8px 12px',
@@ -340,7 +337,7 @@ function DemoMattersContent() {
               background: '#fff',
             }}
           >
-            <option value="">All statuses</option>
+            <option value="">All matter stages</option>
             {statusOptions.map((status) => (
               <option key={status} value={status}>
                 {status}
@@ -419,7 +416,7 @@ function DemoMattersContent() {
             <option value="file_id:desc">File (Z–A)</option>
             <option value="closing_date:asc">Closing (earliest)</option>
             <option value="closing_date:desc">Closing (latest)</option>
-            <option value="status:asc">Status (A–Z)</option>
+            <option value="status:asc">Matter stage (A–Z)</option>
             <option value="property_type:asc">Property type (A–Z)</option>
           </select>
         </label>
@@ -566,7 +563,10 @@ function DemoMattersContent() {
                   Closing
                 </th>
                 <th scope="col" style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>
-                  Status
+                  Matter stage
+                </th>
+                <th scope="col" style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>
+                  Closing readiness
                 </th>
                 <th scope="col" style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>
                   Actions
@@ -787,8 +787,14 @@ function DemoMattersContent() {
                             {formatDemoClosingDate(m.key_dates.closing_date)}
                           </time>
                         </td>
-                        <td style={{ padding: '14px', color: statusColor(buildMatterClosingReadiness(m, documentRequests).status), fontWeight: 800 }}>
-                          {buildMatterClosingReadiness(m, documentRequests).status}
+                        <td style={{ padding: '14px', color: statusColor(m.status), fontWeight: 800 }}>
+                          {matterStage(m.status)}
+                        </td>
+                        <td
+                          data-testid={`demo-matters-readiness-${m.file_id}`}
+                          style={{ padding: '14px', color: '#134252', fontWeight: 800 }}
+                        >
+                          {buildMatterClosingReadiness(m, documentRequests).label}
                         </td>
                         <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
                           <MatterRowActionsMenu

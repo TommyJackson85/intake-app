@@ -38,7 +38,7 @@ export function buildMatterNextAction(
   const readiness = buildMatterClosingReadiness(matter, documentRequests, now)
   const tasks = activeTasks(matter)
 
-  if (readiness.status === 'Closed/Post-Closing' || matter.status === 'Closed/Post-Closing') {
+  if (readiness.stage === 'Closed/Post-Closing') {
     const openPostClosing = tasks.find((task) => task.status !== 'completed')
     if (openPostClosing) {
       return {
@@ -87,7 +87,7 @@ export function buildMatterNextAction(
     }
   }
 
-  if (readiness.status === 'Scheduled for Closing') {
+  if (readiness.stage === 'Scheduled for Closing') {
     return {
       label: 'Confirm closing logistics',
       reason: 'Signing is scheduled.',

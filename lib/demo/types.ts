@@ -4,6 +4,10 @@
  * (mixed casing, multiple status concepts, split FinCEN storage, etc.); this file remains the
  * authoritative TypeScript shape for browser-backed demo state. Do not treat `types/database.ts` as parallel truth.
  */
+import type { DemoMatterStatus } from './matterStatus'
+
+export type { DemoMatterStatus, MatterStage } from './matterStatus'
+
 export type MatterMilestoneStatus =
   | 'instruction_received' | 'aml_checks_started' | 'aml_checks_complete'
   | 'title_search_started' | 'title_search_complete' | 'contracts_received'
@@ -52,13 +56,6 @@ export type DemoStaffProfile = {
   role: string
   email: string
 }
-
-export type DemoMatterStatus =
-  | 'Intake'
-  | 'Title Search'
-  | 'Cleared to Close'
-  | 'Scheduled for Closing'
-  | 'Closed/Post-Closing'
 
 export type FinCENReportStatus = 'not_started' | 'in_progress' | 'ready'
 

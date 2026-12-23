@@ -15,8 +15,8 @@ type Props = {
 }
 
 /**
- * Compact Overview card: Transaction Context facts + the same closing-readiness
- * status used for the Cleared to Close label.
+ * Compact Overview card: Transaction Context facts + closing readiness.
+ * Matter stage is stored separately and is not shown as this result.
  * Display-only; legacy matters without context still show the readiness why-list.
  */
 function readinessPresentation(clearedToClose: boolean): {
@@ -89,7 +89,7 @@ export default function TransactionContextOverviewPanel({ matter, documentReques
             marginBottom: 6,
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 900, color: '#134252' }}>Matter readiness</div>
+          <div style={{ fontSize: 13, fontWeight: 900, color: '#134252' }}>Closing readiness</div>
           <span
             data-testid="matter-readiness-status"
             style={{
@@ -104,7 +104,7 @@ export default function TransactionContextOverviewPanel({ matter, documentReques
               whiteSpace: 'nowrap',
             }}
           >
-            {readiness.status}
+            {readiness.label}
           </span>
         </div>
         <p

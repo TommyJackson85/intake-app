@@ -35,7 +35,7 @@ export default function DemoArchivedMattersPage() {
             <thead>
               <tr style={{ background: '#fcfcf9', borderBottom: '1px solid rgba(94,82,64,0.2)' }}>
                 <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>File</th>
-                <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Status</th>
+                <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Matter stage</th>
                 <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>State</th>
                 <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Archived at</th>
                 <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }} />

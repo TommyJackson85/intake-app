@@ -16,6 +16,8 @@ import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import { buildMatterNextAction } from '@/lib/demo/matterNextAction'
+import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
+import { MATTER_STAGE_VALUES, matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import {
   buildCondoDiligenceWorkQueueRows,
   collectCondoDiligenceWorkQueueCompletablePrimaryTaskIds,
@@ -29,11 +31,7 @@ import {
 } from '@/lib/demo/demoMatterReviewTask'
 
 function statusColor(status: DemoMatter['status']) {
-  if (status === 'Closed/Post-Closing') return '#2f855a'
-  if (status === 'Scheduled for Closing') return '#805ad5'
-  if (status === 'Cleared to Close') return '#208096'
-  if (status === 'Title Search') return '#975a16'
-  return '#627c71'
+  return matterStageColor(status)
 }
 
 export default function DemoPage() {
@@ -723,7 +721,8 @@ function DemoPageContent() {
                 <th style={{ padding: '12px', textAlign: 'left' }}>File</th>
                 <th style={{ padding: '12px', textAlign: 'left' }}>Property</th>
                 <th style={{ padding: '12px', textAlign: 'left' }}>Closing</th>
-                <th style={{ padding: '12px', textAlign: 'left' }}>Status</th>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Matter stage</th>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Closing readiness</th>
                 <th style={{ padding: '12px', textAlign: 'left' }}>Next step</th>
               </tr>
             </thead>
@@ -746,8 +745,11 @@ function DemoPageContent() {
                   <td style={{ padding: '12px', color: '#627c71' }}>
                     {formatDemoClosingDate(m.key_dates.closing_date)}
                   </td>
-                  <td style={{ padding: '12px', color: statusColor(buildMatterClosingReadiness(m, documentRequests).status), fontWeight: 700 }}>
-                    {buildMatterClosingReadiness(m, documentRequests).status}
+                  <td style={{ padding: '12px', color: statusColor(m.status), fontWeight: 700 }}>
+                    {matterStage(m.status)}
+                  </td>
+                  <td style={{ padding: '12px', color: '#134252', fontWeight: 700 }}>
+                    {buildMatterClosingReadiness(m, documentRequests).label}
                   </td>
                   <td
                     data-testid={`demo-worklist-next-action-${m.file_id}`}
@@ -782,19 +784,32 @@ function DemoPageContent() {
             </Link>
           </p>
           <label style={{ fontSize: '12px', color: '#627c71', display: 'block', marginBottom: '6px' }}>
-            Matter status
+            Matter stage
           </label>
           <select
-            value={buildMatterClosingReadiness(selectedMatter, documentRequests).status}
+            data-testid="demo-matter-stage-select"
+            value={matterStage(selectedMatter.status)}
             onChange={(e) => updateMatterStatus(selectedMatter.id, e.target.value as DemoMatter['status'])}
-            style={{ width: '100%', marginBottom: '14px', padding: '10px' }}
+            style={{ width: '100%', marginBottom: '10px', padding: '10px' }}
           >
-            <option>Intake</option>
-            <option>Title Search</option>
-            <option>Cleared to Close</option>
-            <option>Scheduled for Closing</option>
-            <option>Closed/Post-Closing</option>
+            {MATTER_STAGE_VALUES.map((stage) => (
+              <option key={stage} value={stage}>
+                {stage}
+              </option>
+            ))}
           </select>
+          <div
+            data-testid="demo-matter-closing-readiness"
+            style={{ marginBottom: 8, fontSize: 13, color: '#134252', fontWeight: 700 }}
+          >
+            Closing readiness: {buildMatterClosingReadiness(selectedMatter, documentRequests).label}
+          </div>
+          <div
+            data-testid="demo-matter-portal-progress"
+            style={{ marginBottom: 14, fontSize: 12, color: '#627c71' }}
+          >
+            Client portal: {buildPortalMilestoneView({ matter: selectedMatter, documentRequests }).currentLabel}
+          </div>
 
           <div
             data-testid="demo-matter-next-action"

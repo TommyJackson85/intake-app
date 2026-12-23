@@ -41,7 +41,7 @@ import type {
   DemoCondoDiligenceActivity,
   DemoPostClosingUndertakingsReview,
 } from '@/lib/demo/types'
-import { matterStatusFromReadiness } from '@/lib/demo/matterReadiness'
+import { matterStage } from '@/lib/demo/matterStatus'
 import { findExistingDemoClient } from '@/lib/demo/demoIntakeFlow'
 import {
   appendDemoDocumentIfValid,
@@ -781,7 +781,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         }
         matters = matters.map((matter) => ({
           ...matter,
-          status: matterStatusFromReadiness(matter, documentRequests),
+          status: matterStage(matter.status),
         }))
         clients = reconcileDemoClientsWithMatters(clients, matters)
         calendarEvents = reconcileDemoCalendarEventsWithMatters(calendarEvents, matters)
@@ -951,7 +951,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           fincenCertRequests,
         ).map((matter) => ({
           ...matter,
-          status: matterStatusFromReadiness(matter, prev.documentRequests),
+          status: matterStage(matter.status),
         }))
         return { ...prev, matters, fincenCertRequests }
       })
@@ -1151,7 +1151,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       updateMatterStatus: (matterId, status) => {
         setState((prev) => ({
           ...prev,
-          matters: prev.matters.map((m) => (m.id === matterId && !m.deletedAt ? { ...m, status } : m)),
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, status: matterStage(status) } : m,
+          ),
         }))
       },
       toggleTaskComplete: (matterId, taskId) => {
@@ -1165,11 +1167,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               const nextStatus: DemoTaskStatus = task.status === 'completed' ? 'not_started' : 'completed'
               return { ...task, status: nextStatus }
             })
-            const nextMatter = { ...m, tasks: tasksNext }
-            return {
-              ...nextMatter,
-              status: matterStatusFromReadiness(nextMatter, prev.documentRequests),
-            }
+            return { ...m, tasks: tasksNext }
           }),
         }))
       },
@@ -1181,8 +1179,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             const tasksNext = m.tasks.map((task) =>
               task.id === taskId && !task.deletedAt ? { ...task, status } : task
             )
-            const nextMatter = { ...m, tasks: tasksNext }
-            return { ...nextMatter, status: matterStatusFromReadiness(nextMatter, prev.documentRequests) }
+            return { ...m, tasks: tasksNext }
           }),
         }))
       },
@@ -1854,20 +1851,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             { id: `t-${ts}-7`, title: 'Schedule signing', status: 'not_started', deletedAt: null },
           ]
 
-          const status = matterStatusFromReadiness(
-            {
-              id: `matter-${ts}`,
-              status: 'Intake',
-              tasks,
-              key_dates: {
-                effective_date: '',
-                inspection_deadline: '',
-                loan_approval_deadline: '',
-                closing_date: safeClosing,
-              },
-            },
-            [],
-          )
+          const status = 'Intake' as const
 
           const buyerId = `buyer-${ts}-1`
           const sellerId = `seller-${ts}-1`
