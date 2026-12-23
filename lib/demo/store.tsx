@@ -11,6 +11,7 @@ import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
 import { refreshLegacySeedCalendarDate, refreshLegacySeedMatterDates } from '@/lib/demo/demoSeedDates'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
+import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
   DemoFinCEN,
   DemoFinCENCertRequest,
@@ -1688,8 +1689,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { token, certUrl }
       },
       submitFinCENCert: (token, owners) => {
+        const sandboxOwners: FinCENBeneficialOwner[] = []
+        for (const owner of owners) {
+          const tin = normalizeSandboxTin(owner.tin)
+          if (!tin) return
+          sandboxOwners.push({ ...owner, tin })
+        }
         const submittedAt = new Date().toISOString()
-        const ownersWithTimestamp: FinCENBeneficialOwner[] = owners.map((owner) => ({
+        const ownersWithTimestamp: FinCENBeneficialOwner[] = sandboxOwners.map((owner) => ({
           ...owner,
           id:
             owner.id?.trim() && owner.id.trim().length > 0

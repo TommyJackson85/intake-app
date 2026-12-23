@@ -2,6 +2,14 @@
 
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
+import {
+  FINCEN_CERT_ATTESTATION_COPY,
+  FINCEN_CERT_TIN_ERROR,
+  FINCEN_CERT_TIN_HELPER,
+  FINCEN_CERT_TIN_LABEL,
+  FINCEN_CERT_VACATUR_COPY,
+  normalizeSandboxTin,
+} from '@/lib/demo/fincenCertSandbox'
 import { readFinCENCertRequestFromStorage, useDemoStore } from '@/lib/demo/store'
 import type { FinCENBeneficialOwner } from '@/lib/demo/types'
 
@@ -87,12 +95,15 @@ export default function DemoFinCENCertPage() {
         !o.dob ||
         !o.address.trim() ||
         !o.citizenship ||
-        !o.tin.trim() ||
         !o.govIdType.trim() ||
         !o.govIdNumber.trim() ||
         !o.govIdIssuer.trim()
       ) {
         setError(`Please complete all fields for beneficial owner ${i + 1}.`)
+        return
+      }
+      if (!normalizeSandboxTin(o.tin)) {
+        setError(`Beneficial owner ${i + 1}: ${FINCEN_CERT_TIN_ERROR}`)
         return
       }
     }
@@ -105,7 +116,7 @@ export default function DemoFinCENCertPage() {
         dob: o.dob,
         address: o.address.trim(),
         citizenship: o.citizenship,
-        tin: o.tin.trim(),
+        tin: normalizeSandboxTin(o.tin) ?? '',
         govIdType: o.govIdType.trim(),
         govIdNumber: o.govIdNumber.trim(),
         govIdIssuer: o.govIdIssuer.trim(),
@@ -225,13 +236,7 @@ export default function DemoFinCENCertPage() {
           }}
         >
           <div style={{ fontWeight: 900, marginBottom: 8 }}>Why we&apos;re collecting this information</div>
-          <p style={{ margin: 0 }}>
-            This information is collected under a legal obligation pursuant to the FinCEN Residential Real Estate Reporting
-            Rule (31 CFR 1031.320) and applicable Anti-Money Laundering regulations. It will be filed with the US
-            Financial Crimes Enforcement Network (FinCEN) to comply with federal law. It will not be used for any other
-            purpose and will be retained for 5 years as required by law. You have the right to access, correct, or request
-            restriction of this data by contacting the law firm handling your transaction.
-          </p>
+          <p style={{ margin: 0 }}>{FINCEN_CERT_VACATUR_COPY}</p>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -265,16 +270,22 @@ export default function DemoFinCENCertPage() {
                 )}
               </div>
               <div style={{ marginBottom: 10 }}>
-                <label style={LABEL}>Full legal name</label>
+                <label style={LABEL} htmlFor={`fincen-owner-${index}-name`}>
+                  Full legal name
+                </label>
                 <input
+                  id={`fincen-owner-${index}-name`}
                   value={owner.fullName}
                   onChange={(e) => updateOwner(index, { fullName: e.target.value })}
                   style={INPUT}
                 />
               </div>
               <div style={{ marginBottom: 10 }}>
-                <label style={LABEL}>Date of birth</label>
+                <label style={LABEL} htmlFor={`fincen-owner-${index}-dob`}>
+                  Date of birth
+                </label>
                 <input
+                  id={`fincen-owner-${index}-dob`}
                   type="date"
                   value={owner.dob}
                   onChange={(e) => updateOwner(index, { dob: e.target.value })}
@@ -282,8 +293,11 @@ export default function DemoFinCENCertPage() {
                 />
               </div>
               <div style={{ marginBottom: 10 }}>
-                <label style={LABEL}>Complete residential street address</label>
+                <label style={LABEL} htmlFor={`fincen-owner-${index}-address`}>
+                  Complete residential street address
+                </label>
                 <textarea
+                  id={`fincen-owner-${index}-address`}
                   value={owner.address}
                   onChange={(e) => updateOwner(index, { address: e.target.value })}
                   rows={3}
@@ -291,8 +305,11 @@ export default function DemoFinCENCertPage() {
                 />
               </div>
               <div style={{ marginBottom: 10 }}>
-                <label style={LABEL}>Country / countries of citizenship</label>
+                <label style={LABEL} htmlFor={`fincen-owner-${index}-citizenship`}>
+                  Country / countries of citizenship
+                </label>
                 <select
+                  id={`fincen-owner-${index}-citizenship`}
                   value={owner.citizenship}
                   onChange={(e) => updateOwner(index, { citizenship: e.target.value })}
                   style={INPUT}
@@ -305,15 +322,20 @@ export default function DemoFinCENCertPage() {
                 </select>
               </div>
               <div style={{ marginBottom: 10 }}>
-                <label style={LABEL}>TIN / SSN or ITIN</label>
+                <label style={LABEL} htmlFor={`fincen-owner-${index}-tin`}>
+                  {FINCEN_CERT_TIN_LABEL}
+                </label>
                 <input
+                  id={`fincen-owner-${index}-tin`}
                   value={owner.tin}
                   onChange={(e) => updateOwner(index, { tin: e.target.value })}
                   style={INPUT}
                   autoComplete="off"
+                  inputMode="text"
+                  maxLength={11}
                 />
                 <div style={{ marginTop: 6, fontSize: 11, color: '#627c71', lineHeight: 1.4 }}>
-                  Enter your full SSN/ITIN — in production this would be transmitted securely and stored encrypted.
+                  {FINCEN_CERT_TIN_HELPER}
                 </div>
               </div>
 
@@ -333,8 +355,11 @@ export default function DemoFinCENCertPage() {
                   }}
                 />
                 <div style={{ marginBottom: 10 }}>
-                  <label style={LABEL}>Document type</label>
+                  <label style={LABEL} htmlFor={`fincen-owner-${index}-gov-type`}>
+                    Document type
+                  </label>
                   <select
+                    id={`fincen-owner-${index}-gov-type`}
                     value={owner.govIdType || ''}
                     onChange={(e) => updateOwner(index, { govIdType: e.target.value })}
                     style={INPUT}
@@ -348,8 +373,11 @@ export default function DemoFinCENCertPage() {
                   </select>
                 </div>
                 <div style={{ marginBottom: 10 }}>
-                  <label style={LABEL}>Document number</label>
+                  <label style={LABEL} htmlFor={`fincen-owner-${index}-gov-number`}>
+                    Document number
+                  </label>
                   <input
+                    id={`fincen-owner-${index}-gov-number`}
                     value={owner.govIdNumber}
                     onChange={(e) => updateOwner(index, { govIdNumber: e.target.value })}
                     style={INPUT}
@@ -360,11 +388,12 @@ export default function DemoFinCENCertPage() {
                   </div>
                 </div>
                 <div>
-                  <label style={LABEL}>
+                  <label style={LABEL} htmlFor={`fincen-owner-${index}-gov-issuer`}>
                     Issuing country
                     <span style={{ display: 'block', fontWeight: 800, fontSize: 11, color: '#627c71' }}>or state</span>
                   </label>
                   <input
+                    id={`fincen-owner-${index}-gov-issuer`}
                     value={owner.govIdIssuer}
                     onChange={(e) => updateOwner(index, { govIdIssuer: e.target.value })}
                     style={INPUT}
@@ -406,9 +435,7 @@ export default function DemoFinCENCertPage() {
             lineHeight: 1.5,
           }}
         >
-          By submitting this form, I certify that the information provided above is true and correct to the best of my
-          knowledge and belief. I understand this certification is made under the requirements of the FinCEN Residential
-          Real Estate Reporting Rule (31 CFR 1031.320).
+          {FINCEN_CERT_ATTESTATION_COPY}
         </div>
 
         {error && (
