@@ -15,6 +15,10 @@ import {
   WIRE_INSTRUCTION_PHONE_UNVERIFIED,
   wireInstructionPhoneVerified,
 } from '@/lib/demo/wireInstructionVerification'
+import {
+  SELLER_IDENTITY_UNCHECKED,
+  sellerIdentityCheckBlocksClose,
+} from '@/lib/demo/sellerIdentityCheck'
 
 export const CLEARED_TO_CLOSE_TASKS = [
   'Receive executed contract',
@@ -70,6 +74,11 @@ export function buildMatterClosingReadiness(
     | 'key_dates'
     | 'wireInstructionPhoneVerifiedAt'
     | 'wireInstructionPhoneVerifiedByStaffId'
+    | 'property'
+    | 'transactionContext'
+    | 'sellerOccupancy'
+    | 'sellerIdentityCheckedAt'
+    | 'sellerIdentityCheckedByStaffId'
   >,
   documentRequests: readonly DemoDocumentRequest[] = [],
   _now: Date = new Date(),
@@ -103,12 +112,18 @@ export function buildMatterClosingReadiness(
     why.push(WIRE_INSTRUCTION_PHONE_UNVERIFIED)
   }
 
+  const identityBlocked = sellerIdentityCheckBlocksClose(matter)
+  if (identityBlocked) {
+    why.push(SELLER_IDENTITY_UNCHECKED)
+  }
+
   const clearedToClose =
     CLEARED_TO_CLOSE_TASKS.every((title) => taskByTitle(tasks, title)?.status === 'completed') &&
     signing?.status !== 'completed' &&
     Boolean((matter.key_dates?.closing_date || '').trim()) &&
     openCount === 0 &&
-    wireVerified
+    wireVerified &&
+    !identityBlocked
 
   const stage = matterStage(matter.status)
   const message = clearedToClose

@@ -176,6 +176,8 @@ type DemoContextType = {
   getArchivedMatterById: (matterId: string) => DemoMatter | undefined
   updateMatterStatus: (matterId: string, status: DemoMatter['status']) => void
   recordWireInstructionPhoneVerification: (matterId: string, staffId: string) => void
+  setSellerOccupancy: (matterId: string, occupancy: DemoMatter['sellerOccupancy']) => void
+  recordSellerIdentityCheck: (matterId: string, staffId: string) => void
   toggleTaskComplete: (matterId: string, taskId: string) => void
   updateTaskStatus: (matterId: string, taskId: string, status: DemoTaskStatus) => void
   addTimelineNote: (matterId: string, note: string) => void
@@ -1189,6 +1191,33 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           ),
         }))
       },
+      setSellerOccupancy: (matterId, occupancy) => {
+        const next =
+          occupancy === 'owner_occupied' || occupancy === 'non_owner_occupied' ? occupancy : 'unknown'
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, sellerOccupancy: next } : m,
+          ),
+        }))
+      },
+      recordSellerIdentityCheck: (matterId, staffId) => {
+        const actor = staffId.trim()
+        if (!actor) return
+        const checkedAt = new Date().toISOString()
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  sellerIdentityCheckedAt: checkedAt,
+                  sellerIdentityCheckedByStaffId: actor,
+                }
+              : m,
+          ),
+        }))
+      },
       recordWireInstructionPhoneVerification: (matterId, staffId) => {
         const actor = staffId.trim()
         if (!actor) return
@@ -1956,6 +1985,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             hoaFlag,
             referralSource: 'Demo mode',
             specialNotes: input.special_notes?.trim() ?? '',
+            sellerOccupancy: 'unknown',
             key_dates: {
               effective_date: contractDate,
               inspection_deadline: inspectionDeadline,

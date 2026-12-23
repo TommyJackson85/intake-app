@@ -301,6 +301,9 @@ export type DemoPropertyTaxIssue = {
   internalNotes: string
 }
 
+/** Whether the seller lives in the property. Absent on older matters means unknown. */
+export type DemoSellerOccupancy = 'owner_occupied' | 'non_owner_occupied' | 'unknown'
+
 export type DemoMatter = {
   id: string
   file_id: string
@@ -358,6 +361,17 @@ export type DemoMatter = {
    */
   wireInstructionPhoneVerifiedAt?: string | null
   wireInstructionPhoneVerifiedByStaffId?: string | null
+  /**
+   * Seller occupancy for identity-check routing.
+   * Absent on older persisted matters and treated as unknown.
+   */
+  sellerOccupancy?: DemoSellerOccupancy | null
+  /**
+   * Staff record that seller identity was checked for vacant land or a non-owner-occupied seller.
+   * Absent on older persisted matters. Do not store an SSN, ITIN, or tax ID here.
+   */
+  sellerIdentityCheckedAt?: string | null
+  sellerIdentityCheckedByStaffId?: string | null
 
   key_dates: {
     effective_date: string
