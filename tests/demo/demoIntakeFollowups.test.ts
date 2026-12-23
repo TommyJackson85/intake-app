@@ -4,6 +4,7 @@ import { intakeFollowupsDraftSchema } from '@/lib/demo/demoAiShared'
 import {
   buildIntakeFollowups,
   buildIntakeFollowupsPayload,
+  listStaffIntakeFollowUpAnswers,
 } from '@/lib/demo/intakeFollowups'
 import type { DemoIntakeSnapshot } from '@/lib/demo/types'
 
@@ -59,5 +60,34 @@ describe('demo intake follow-ups', () => {
     if (!('followups' in draft)) return
     expect(draft.followups.map((item) => item.question)).toContain('What is the condominium unit number?')
     expect(draft.followups.map((item) => item.question)).toContain('Who is your lender, if you already have one?')
+  })
+
+  it('lists saved follow-up answers with the client question text', () => {
+    const rows = listStaffIntakeFollowUpAnswers({
+      ...BASE,
+      followUpAnswers: {
+        lender: '  Example Bank  ',
+        'condo-unit': '',
+        'legacy-note': 'Call after 5pm',
+      },
+    })
+
+    expect(rows).toEqual([
+      {
+        id: 'lender',
+        question: 'Who is your lender, if you already have one?',
+        answer: 'Example Bank',
+      },
+      {
+        id: 'legacy-note',
+        question: 'Legacy Note',
+        answer: 'Call after 5pm',
+      },
+    ])
+  })
+
+  it('returns no staff follow-up rows when answers are missing', () => {
+    expect(listStaffIntakeFollowUpAnswers(BASE)).toEqual([])
+    expect(listStaffIntakeFollowUpAnswers(null)).toEqual([])
   })
 })

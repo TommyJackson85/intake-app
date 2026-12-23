@@ -128,6 +128,67 @@ export function buildIntakeFollowups(snapshot: Pick<
   return questions.filter(intakeFollowupIsClientSafe).slice(0, 8)
 }
 
+export type StaffIntakeFollowUpAnswer = {
+  id: string
+  question: string
+  answer: string
+}
+
+function followUpAnswerLabel(id: string): string {
+  const words = id
+    .split(/[-_]+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (words.length === 0) return 'Follow-up answer'
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+}
+
+/**
+ * Staff-facing rows for answers a client saved on the intake form.
+ * Question text comes from the same follow-up list the client saw.
+ * Unknown answer ids stay visible with a readable label.
+ */
+export function listStaffIntakeFollowUpAnswers(
+  snapshot: Pick<
+    DemoIntakeSnapshot,
+    | 'transactionRole'
+    | 'transactionRoleOther'
+    | 'buyerType'
+    | 'matterType'
+    | 'propertyType'
+    | 'targetClosingDate'
+    | 'propertyTaxIssue'
+    | 'followUpAnswers'
+  > | null | undefined,
+): StaffIntakeFollowUpAnswer[] {
+  const answers = snapshot?.followUpAnswers
+  if (!snapshot || !answers || typeof answers !== 'object' || Array.isArray(answers)) return []
+
+  const questions = buildIntakeFollowups(snapshot)
+  const rows: StaffIntakeFollowUpAnswer[] = []
+  const seen = new Set<string>()
+
+  for (const item of questions) {
+    const answer = typeof answers[item.id] === 'string' ? answers[item.id].trim() : ''
+    if (!answer) continue
+    rows.push({ id: item.id, question: item.question, answer })
+    seen.add(item.id)
+  }
+
+  for (const [rawId, rawAnswer] of Object.entries(answers)) {
+    const id = rawId.trim()
+    const answer = typeof rawAnswer === 'string' ? rawAnswer.trim() : ''
+    if (!id || !answer || seen.has(id)) continue
+    rows.push({
+      id,
+      question: followUpAnswerLabel(id),
+      answer,
+    })
+  }
+
+  return rows
+}
+
 export function buildIntakeFollowupsPayload(snapshot: DemoIntakeSnapshot): Record<string, unknown> {
   const followups = buildIntakeFollowups(snapshot)
   return {
