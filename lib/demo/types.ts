@@ -6,7 +6,8 @@
  */
 import type { DemoMatterStatus } from './matterStatus'
 
-export type { DemoMatterStatus, MatterStage } from './matterStatus'
+export type { DemoMatterStatus } from './matterStatus'
+export type { MatterStage } from '@/lib/status'
 
 export type MatterMilestoneStatus =
   | 'instruction_received' | 'aml_checks_started' | 'aml_checks_complete'

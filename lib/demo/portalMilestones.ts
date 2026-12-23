@@ -4,7 +4,7 @@
  * and request updates move the client timeline. AML steps are omitted from the client view.
  */
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
-import { matterStage, type MatterStage } from '@/lib/demo/matterStatus'
+import { MATTER_PROGRESS_LABELS, matterStage, type MatterStage } from '@/lib/status'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 
 export type PortalMilestoneId =
@@ -33,15 +33,7 @@ export type PortalMilestoneView = {
   waitingOnDocuments: boolean
 }
 
-export const PORTAL_MILESTONE_LABELS: Record<PortalMilestoneId, string> = {
-  instruction_received: 'Instruction received',
-  title_search_started: 'Title search started',
-  title_search_complete: 'Title search complete',
-  contracts_received: 'Contracts received',
-  closing_date_set: 'Closing date confirmed',
-  contracts_signed: 'Contracts signed',
-  closed: 'Transaction closed',
-}
+export const PORTAL_MILESTONE_LABELS: Record<PortalMilestoneId, string> = MATTER_PROGRESS_LABELS
 
 const PIPELINE_ORDER: PortalMilestoneId[] = [
   'instruction_received',
@@ -56,6 +48,7 @@ const PIPELINE_ORDER: PortalMilestoneId[] = [
 const STAGE_RANK: Record<MatterStage, number> = {
   Intake: 0,
   'Title Search': 1,
+  'Cleared to Close': 2,
   'Scheduled for Closing': 3,
   'Closed/Post-Closing': 4,
 }

@@ -18,7 +18,7 @@ import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/d
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import { buildMatterNextAction } from '@/lib/demo/matterNextAction'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
-import { MATTER_STAGE_VALUES, matterStage, matterStageColor } from '@/lib/demo/matterStatus'
+import { MATTER_STAGE_VALUES, matterStage, matterStageColor, matterStageSelectValue } from '@/lib/status'
 import {
   buildCondoDiligenceWorkQueueRows,
   collectCondoDiligenceWorkQueueCompletablePrimaryTaskIds,
@@ -789,7 +789,7 @@ function DemoPageContent() {
           </label>
           <select
             data-testid="demo-matter-stage-select"
-            value={matterStage(selectedMatter.status)}
+            value={matterStageSelectValue(selectedMatter.status)}
             onChange={(e) => updateMatterStatus(selectedMatter.id, e.target.value as DemoMatter['status'])}
             style={{ width: '100%', marginBottom: '10px', padding: '10px' }}
           >

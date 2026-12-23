@@ -7,6 +7,7 @@ import { effectiveIntakeSnapshot } from '@/lib/demo/demoIntakeFlow'
 import type { DemoConflictCheckStatus, DemoIntakeLead } from '@/lib/demo/types'
 import StaffIntakeFollowUpAnswers from '@/app/demo/_components/StaffIntakeFollowUpAnswers'
 import { listStaffIntakeFollowUpAnswers } from '@/lib/demo/intakeFollowups'
+import { intakeStatusLabel } from '@/lib/status'
 
 const truncateStyle: CSSProperties = {
   overflow: 'hidden',
@@ -401,7 +402,7 @@ export default function DemoIntakesList({
                       color: lead.status === 'submitted' ? '#208096' : '#b45309',
                     }}
                   >
-                    {lead.status === 'submitted' ? 'Submitted' : 'Pending client'}
+                    {intakeStatusLabel(lead.status)}
                   </td>
                   <td style={cellStyle}>
                     <SubmittedBlock lead={lead} />
@@ -445,7 +446,7 @@ export default function DemoIntakesList({
                   <div style={{ color: '#627c71', fontSize: 12 }}>{new Date(lead.createdAt).toLocaleString()}</div>
                 </div>
                 <div style={{ fontWeight: 800, color: lead.status === 'submitted' ? '#208096' : '#b45309', whiteSpace: 'nowrap' }}>
-                  {lead.status === 'submitted' ? 'Submitted' : 'Pending client'}
+                  {intakeStatusLabel(lead.status)}
                 </div>
               </div>
               <PreviewBlock lead={lead} />
