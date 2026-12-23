@@ -91,6 +91,9 @@ test.describe('Demo portal status message', () => {
     const review = page.getByTestId('demo-portal-status-review-card')
     await expect(review).toBeVisible({ timeout: 20_000 })
     await expect(review.getByTestId('demo-portal-status-review-label')).toHaveText('AI draft - staff to review')
+    await expect(review.getByTestId('demo-portal-status-review-disclosure')).toContainText(
+      'A lawyer must review this AI draft.',
+    )
     await expect(review.getByTestId('demo-portal-status-review-body')).toContainText('Staff-approved portal update', {
       timeout: 15_000,
     })

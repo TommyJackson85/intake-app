@@ -12,7 +12,7 @@
  *
  * Outputs: draft / human-review only — not legal advice, not client-ready, not a substitute for recorded matter state.
  *
- * sessionStorage in this module (keys below) is browser-local dev convenience only; it is not the demo Zustand store.
+ * localStorage in this module (keys below) is browser-local dev convenience only; it is not the demo store.
  */
 
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
@@ -57,7 +57,7 @@ function parseGenerationMeta(value: unknown): MatterSummaryGenerationMeta | null
 }
 
 /**
- * sessionStorage key for the pinned comparison baseline. Value shape: `PinnedMatterSummaryRunV1` serialized JSON
+ * localStorage key for the pinned comparison baseline. Value shape: `PinnedMatterSummaryRunV1` serialized JSON
  * (`{ v: 1, pinnedAt, data, meta?, rawText? }`). Bump `v` if the stored object shape changes incompatibly.
  */
 const DEV_PINNED_MATTER_SUMMARY_RUN_KEY = 'intake-app:dev:ai-matter-summary-pinned-run'
@@ -70,21 +70,38 @@ type PinnedMatterSummaryRunV1 = {
   rawText?: string
 }
 
-function saveDevPinnedMatterSummaryRun(run: PinnedMatterSummaryRunV1 | null) {
+function readDevLocalStorage(key: string): string | null {
+  if (typeof window === 'undefined') return null
   try {
-    if (typeof sessionStorage === 'undefined') return
-    if (run === null) {
-      sessionStorage.removeItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
-      return
-    }
-    sessionStorage.setItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, JSON.stringify(run))
+    const stored = window.localStorage.getItem(key)
+    if (stored != null) return stored
+    const legacy = window.sessionStorage.getItem(key)
+    if (legacy == null) return null
+    window.localStorage.setItem(key, legacy)
+    window.sessionStorage.removeItem(key)
+    return legacy
+  } catch {
+    return null
+  }
+}
+
+function writeDevLocalStorage(key: string, value: string | null) {
+  if (typeof window === 'undefined') return
+  try {
+    if (value == null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, value)
+    window.sessionStorage.removeItem(key)
   } catch {
     /* best-effort dev persistence only */
   }
 }
 
+function saveDevPinnedMatterSummaryRun(run: PinnedMatterSummaryRunV1 | null) {
+  writeDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, run === null ? null : JSON.stringify(run))
+}
+
 /**
- * sessionStorage key for rolling successful runs. Value shape: `DevRunHistoryStoreV1` — `{ v: 1, runs: [...] }`,
+ * localStorage key for rolling successful runs. Value shape: `DevRunHistoryStoreV1` — `{ v: 1, runs: [...] }`,
  * each run `DevMatterSummaryHistoryEntryV1`, list capped at `MAX_DEV_RUN_HISTORY`. Bump `v` on breaking changes.
  */
 const DEV_RUN_HISTORY_KEY = 'intake-app:dev:ai-matter-summary-run-history'
@@ -142,29 +159,23 @@ function parseHistoryEntry(raw: unknown): DevMatterSummaryHistoryEntryV1 | null 
 }
 
 function saveDevRunHistory(runs: DevMatterSummaryHistoryEntryV1[]) {
-  try {
-    if (typeof sessionStorage === 'undefined') return
-    const bounded = runs.slice(0, MAX_DEV_RUN_HISTORY)
-    const payload: DevRunHistoryStoreV1 = { v: 1, runs: bounded }
-    sessionStorage.setItem(DEV_RUN_HISTORY_KEY, JSON.stringify(payload))
-  } catch {
-    /* dev-only best effort */
-  }
+  const bounded = runs.slice(0, MAX_DEV_RUN_HISTORY)
+  const payload: DevRunHistoryStoreV1 = { v: 1, runs: bounded }
+  writeDevLocalStorage(DEV_RUN_HISTORY_KEY, JSON.stringify(payload))
 }
 
 function loadDevRunHistory(): DevMatterSummaryHistoryEntryV1[] {
   try {
-    if (typeof sessionStorage === 'undefined') return []
-    const raw = sessionStorage.getItem(DEV_RUN_HISTORY_KEY)
+    const raw = readDevLocalStorage(DEV_RUN_HISTORY_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object') {
-      sessionStorage.removeItem(DEV_RUN_HISTORY_KEY)
+      writeDevLocalStorage(DEV_RUN_HISTORY_KEY, null)
       return []
     }
     const o = parsed as Record<string, unknown>
     if (o.v !== 1 || !Array.isArray(o.runs)) {
-      sessionStorage.removeItem(DEV_RUN_HISTORY_KEY)
+      writeDevLocalStorage(DEV_RUN_HISTORY_KEY, null)
       return []
     }
     const runs = o.runs
@@ -173,11 +184,7 @@ function loadDevRunHistory(): DevMatterSummaryHistoryEntryV1[] {
       .slice(0, MAX_DEV_RUN_HISTORY)
     return runs
   } catch {
-    try {
-      sessionStorage.removeItem(DEV_RUN_HISTORY_KEY)
-    } catch {
-      /* ignore */
-    }
+    writeDevLocalStorage(DEV_RUN_HISTORY_KEY, null)
     return []
   }
 }
@@ -198,22 +205,21 @@ function feedbackSummaryMarkdown(entry: DevMatterSummaryHistoryEntryV1): string 
 
 function loadDevPinnedMatterSummaryRun(): PinnedMatterSummaryRunV1 | null {
   try {
-    if (typeof sessionStorage === 'undefined') return null
-    const raw = sessionStorage.getItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
+    const raw = readDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object') {
-      sessionStorage.removeItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
+      writeDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, null)
       return null
     }
     const o = parsed as Record<string, unknown>
     if (o.v !== 1 || typeof o.pinnedAt !== 'string') {
-      sessionStorage.removeItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
+      writeDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, null)
       return null
     }
     const dataResult = safeParseMatterSummaryResponse(o.data)
     if (!dataResult.success) {
-      sessionStorage.removeItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
+      writeDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, null)
       return null
     }
     const meta =
@@ -226,11 +232,7 @@ function loadDevPinnedMatterSummaryRun(): PinnedMatterSummaryRunV1 | null {
       rawText: typeof o.rawText === 'string' ? o.rawText : undefined,
     }
   } catch {
-    try {
-      sessionStorage.removeItem(DEV_PINNED_MATTER_SUMMARY_RUN_KEY)
-    } catch {
-      /* ignore */
-    }
+    writeDevLocalStorage(DEV_PINNED_MATTER_SUMMARY_RUN_KEY, null)
     return null
   }
 }
@@ -302,8 +304,9 @@ function MatterSummaryDraftReviewPanel({ draft }: { draft: MatterSummaryResponse
       }}
     >
       <p style={{ margin: '0 0 14px', fontSize: '12px', color: '#64748b', lineHeight: 1.5 }}>
-        <strong style={{ color: '#475569' }}>AI-assisted draft</strong> — for developer inspection only. Not legal advice,
-        not verified for client or filing; compare sections below with raw JSON.
+        <strong style={{ color: '#475569' }}>AI-assisted draft</strong> — for developer inspection only. An AI assistant
+        prepared this draft. It is not a lawyer or a law firm employee, and it is not legal advice. A lawyer must review
+        this AI draft. Not verified for client or filing; compare sections below with raw JSON.
       </p>
 
       {needsReview && (
@@ -751,7 +754,7 @@ function RecentDevRunsHistoryPanel({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '10px' }}>
         <h3 style={{ margin: 0, fontSize: '14px', color: '#134252' }}>Recent runs (dev)</h3>
         <span style={{ fontSize: '11px', color: '#64748b' }}>
-          Last {MAX_DEV_RUN_HISTORY} successful generations · sessionStorage only · not production
+          Last {MAX_DEV_RUN_HISTORY} successful generations · localStorage only · not production
         </span>
         {runs.length > 0 && (
           <button
@@ -777,7 +780,7 @@ function RecentDevRunsHistoryPanel({
 
       {runs.length === 0 ? (
         <p style={{ margin: 0, fontSize: '12px', color: '#627c71' }}>
-          None yet. Each successful &quot;Generate via dev API&quot; is appended here for this tab/session.
+          None yet. Each successful &quot;Generate via dev API&quot; is kept in this browser (localStorage).
         </p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1242,10 +1245,11 @@ export default function DemoDevAiPayloadsPage() {
           </li>
           <li>
             <strong>Draft outputs</strong> are for developer review only — not legal truth, not client- or filing-ready.
+            A lawyer must review this AI draft.
           </li>
           <li>
             <strong>Payload preview</strong> and <strong>local JSON validation</strong> use no LLM. Pinned baseline and
-            run history live in <code>sessionStorage</code> for this tab only (not the main demo store).
+            run history live in <code>localStorage</code> in this browser (not the main demo store).
           </li>
         </ul>
       </div>
@@ -1357,7 +1361,7 @@ export default function DemoDevAiPayloadsPage() {
                     · Anthropic <code style={{ fontSize: '11px', wordBreak: 'break-all' }}>{pinnedRun.meta.anthropicMessageId}</code>
                   </>
                 ) : null}
-                <span style={{ color: '#64748b' }}> (restored in this tab via sessionStorage — dev only)</span>
+                <span style={{ color: '#64748b' }}> (restored from localStorage — dev only)</span>
               </div>
               <button
                 type="button"

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useAiDraft, type PortalStatusDraft } from '@/lib/demo/ai'
+import { DEMO_AI_DRAFT_DISCLOSURE, DEMO_AI_LAWYER_MUST_REVIEW } from '@/lib/demo/demoAiDisclosure'
 import {
   approvePortalStatusDraft,
   getApprovedPortalStatus,
@@ -91,6 +92,14 @@ export default function DemoPortalStatusReviewCard({
           ? 'The client portal shows this approved wording, with a note that the firm reviewed it.'
           : 'The client portal keeps this wording as a draft until staff approve it.'}
       </p>
+      {draftMatchesApproval ? null : (
+        <p
+          data-testid="demo-portal-status-review-disclosure"
+          style={{ margin: '0 0 8px', fontSize: 12, color: '#627c71', lineHeight: 1.45 }}
+        >
+          {DEMO_AI_DRAFT_DISCLOSURE} {DEMO_AI_LAWYER_MUST_REVIEW}
+        </p>
+      )}
       {status === 'loading' || status === 'idle' ? (
         <div style={{ fontSize: 13, color: '#627c71' }}>Preparing draft…</div>
       ) : null}

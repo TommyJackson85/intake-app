@@ -90,6 +90,15 @@ test.describe('Demo stale persistence copy', () => {
     await expect(page.getByText(/no data is sent to a server/i)).toHaveCount(0)
   })
 
+  test('demo AI lab keeps run history in localStorage', async ({ page }) => {
+    await page.goto('/demo/dev/ai-payloads')
+    await expect(page.getByRole('heading', { name: 'Matter summary payload' })).toBeVisible()
+    await expect(page.getByText(/localStorage only/i)).toBeVisible()
+    await expect(page.getByText(/this tab\/session/i)).toHaveCount(0)
+    await expect(page.getByText(/this tab only/i)).toHaveCount(0)
+    await expect(page.getByText(/sessionStorage only/i)).toHaveCount(0)
+  })
+
   test('new matter dialog and dashboard no longer say session or in-memory', async ({ page }) => {
     await page.goto('/demo/matters')
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()
