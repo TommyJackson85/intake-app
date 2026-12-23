@@ -19,6 +19,11 @@ type Props = {
     | 'transactionContext'
     | 'wireInstructionPhoneVerifiedAt'
     | 'wireInstructionPhoneVerifiedByStaffId'
+    | 'property'
+    | 'transactionContext'
+    | 'sellerOccupancy'
+    | 'sellerIdentityCheckedAt'
+    | 'sellerIdentityCheckedByStaffId'
   >
   documentRequests?: readonly DemoDocumentRequest[]
 }

@@ -4,6 +4,7 @@
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
 import { buildMatterClosingReadiness, CLEARED_TO_CLOSE_TASKS } from '@/lib/demo/matterReadiness'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
+import { sellerIdentityCheckBlocksClose } from '@/lib/demo/sellerIdentityCheck'
 import { wireInstructionPhoneVerified } from '@/lib/demo/wireInstructionVerification'
 
 export type MatterNextAction = {
@@ -40,6 +41,11 @@ export function buildMatterNextAction(
     | 'key_dates'
     | 'wireInstructionPhoneVerifiedAt'
     | 'wireInstructionPhoneVerifiedByStaffId'
+    | 'property'
+    | 'transactionContext'
+    | 'sellerOccupancy'
+    | 'sellerIdentityCheckedAt'
+    | 'sellerIdentityCheckedByStaffId'
   >,
   documentRequests: readonly DemoDocumentRequest[] = [],
   now: Date = new Date(),
@@ -83,6 +89,13 @@ export function buildMatterNextAction(
     }
     if (task.status !== 'completed') {
       return { label: taskAction(title, task.status), reason: `${title} is not completed.` }
+    }
+  }
+
+  if (readiness.stage !== 'Scheduled for Closing' && sellerIdentityCheckBlocksClose(matter)) {
+    return {
+      label: 'Check seller identity',
+      reason: 'Confirm the seller from a known contact. Do not use a contact from an email.',
     }
   }
 

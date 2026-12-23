@@ -232,6 +232,7 @@ const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
     hoaFlag: false,
     referralSource: 'Agent referral — Carla Nguyen',
     specialNotes: 'Cash purchase by individual buyer — FinCEN threshold not met. Seller is a trust — require trustee certification and trust agreement',
+    sellerOccupancy: 'non_owner_occupied',
     key_dates: {
       effective_date: '2026-03-21',
       inspection_deadline: '2026-03-28',
