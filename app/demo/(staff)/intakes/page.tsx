@@ -1,8 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { DemoIntakeLead, DemoClient, DemoMatter, DemoConflictCheckStatus } from '@/lib/demo/types'
+import type { DemoIntakeLead, DemoClient, DemoMatter } from '@/lib/demo/types'
 import {
   buildIntakeStarterDocuments,
   effectiveIntakeSnapshot,
@@ -28,6 +27,7 @@ import NewIntakeDemoModal from '@/app/demo/_components/NewIntakeDemoModal'
 import NewMatterModal, { getNextDemoFileId } from '@/app/demo/_components/NewMatterModal'
 import IntakesListFeedbackInvite from '@/app/demo/_components/IntakesListFeedbackInvite'
 import ConflictCheckFeedbackInvite from '@/app/demo/_components/ConflictCheckFeedbackInvite'
+import DemoIntakesList from '@/app/demo/_components/DemoIntakesList'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
 
 type ConflictResult = {
@@ -66,12 +66,6 @@ function runConflictCheck(
     intakeMatches,
     screening,
   }
-}
-
-function resolveIntakeUrl(lead: DemoIntakeLead, origin: string) {
-  if (lead.intakeUrl) return lead.intakeUrl
-  if (origin) return `${origin}/demo/intake/${lead.token}`
-  return `/demo/intake/${lead.token}`
 }
 
 export default function DemoIntakesPage() {
@@ -330,8 +324,8 @@ export default function DemoIntakesPage() {
             Demo intake leads (saved in this browser session). Open a matter or create a client from any lead. Client
             submissions update the row. Seeded links use stable tokens (
             <code style={{ fontSize: 12 }}>demo-token-seed-002</code> pending,{' '}
-            <code style={{ fontSize: 12 }}>demo-token-seed-001</code> submitted) — copy from the Intake link column or
-            open the form directly.
+            <code style={{ fontSize: 12 }}>demo-token-seed-001</code> submitted) — copy the intake link or open the form
+            directly.
           </p>
         </div>
         <button
@@ -351,238 +345,15 @@ export default function DemoIntakesPage() {
         </button>
       </div>
 
-      <div style={{ background: 'white', borderRadius: '8px', border: '1px solid rgba(94,82,64,0.2)', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1250 }}>
-          <thead>
-            <tr style={{ background: '#fcfcf9', borderBottom: '1px solid rgba(94,82,64,0.2)' }}>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Created</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>File</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Email recipient</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Intake (preview)</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Intake link</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Conflict check</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Workflow</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Demo action</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Status</th>
-              <th style={{ padding: '14px', textAlign: 'left', fontWeight: 800 }}>Client submitted</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sortedLeads.length === 0 ? (
-              <tr>
-                <td colSpan={10} style={{ padding: '24px', color: '#627c71', textAlign: 'center' }}>
-                  No intake leads yet. Use &quot;+ New intake link&quot; then <strong>Generate intake link and save (Demo)</strong> or{' '}
-                  <strong>Send and save (Demo)</strong>.
-                </td>
-              </tr>
-            ) : (
-              sortedLeads.map((lead) => {
-                const intake = effectiveIntakeSnapshot(lead)
-                const fullUrl = resolveIntakeUrl(lead, origin)
-                const delivery = lead.demoDelivery
-                const clientBusy = clientBusyLeadId === lead.id
-                return (
-                  <tr key={lead.id} style={{ borderBottom: '1px solid rgba(94,82,64,0.12)' }}>
-                    <td style={{ padding: '14px', color: '#627c71', fontSize: 13, whiteSpace: 'nowrap', verticalAlign: 'top' }}>
-                      {new Date(lead.createdAt).toLocaleString()}
-                    </td>
-                    <td style={{ padding: '14px', fontWeight: 800, color: '#134252', verticalAlign: 'top' }}>{lead.fileReference}</td>
-                    <td style={{ padding: '14px', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 800, color: '#134252' }}>{lead.emailRecipientName || '—'}</div>
-                      <div style={{ color: '#627c71', fontSize: '12px', fontWeight: 600 }}>{lead.emailRecipientEmail || '—'}</div>
-                    </td>
-                    <td style={{ padding: '14px', color: '#134252', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 800 }}>{intake.clientName || '—'}</div>
-                      <div style={{ color: '#627c71', fontSize: '12px' }}>{intake.matterType}</div>
-                      <div style={{ color: '#627c71', fontSize: '12px' }}>{intake.propertyAddress || '—'}</div>
-                      <div style={{ color: '#627c71', fontSize: '12px' }}>
-                        Role:{' '}
-                        {intake.transactionRole === 'other'
-                          ? intake.transactionRoleOther?.trim() || 'Other'
-                          : intake.transactionRole}
-                      </div>
-                    </td>
-                    <td style={{ padding: '14px', verticalAlign: 'top', wordBreak: 'break-all' }}>
-                      <a href={fullUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#208096', fontWeight: 800, fontSize: 12 }}>
-                        {fullUrl}
-                      </a>
-                      <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(fullUrl)
-                          }}
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            padding: '4px 8px',
-                            borderRadius: 6,
-                            border: '1px solid rgba(94,82,64,0.25)',
-                            background: 'white',
-                            color: '#134252',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Copy link
-                        </button>
-                        <Link
-                          href={`/demo/intake/${lead.token}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ fontSize: 11, color: '#208096', fontWeight: 800, alignSelf: 'center' }}
-                        >
-                          Open form
-                        </Link>
-                      </div>
-                    </td>
-                    <td style={{ padding: '14px', verticalAlign: 'top', fontSize: 12 }}>
-                      {(() => {
-                        const ccs: DemoConflictCheckStatus = lead.conflict_check_status ?? 'pending'
-                        if (ccs === 'pending') {
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => handleRunCheck(lead)}
-                              style={{
-                                padding: '6px 10px',
-                                borderRadius: 6,
-                                border: '1px solid #b45309',
-                                background: '#fff8e6',
-                                color: '#b45309',
-                                fontWeight: 800,
-                                fontSize: 12,
-                                cursor: 'pointer',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              Run Conflict Check
-                            </button>
-                          )
-                        }
-                        if (ccs === 'clear') {
-                          return (
-                            <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 4, background: '#e8f5f0', color: '#2f855a', fontWeight: 800, fontSize: 12 }}>
-                              &#10003; Clear
-                            </span>
-                          )
-                        }
-                        if (ccs === 'flagged') {
-                          return (
-                            <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 4, background: '#fee', color: '#c0152f', fontWeight: 800, fontSize: 12 }}>
-                              &#9888; Conflict Found
-                            </span>
-                          )
-                        }
-                        return (
-                          <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 4, background: '#f5f5f5', color: '#627c71', fontWeight: 800, fontSize: 12 }}>
-                            Confirmed Clear
-                          </span>
-                        )
-                      })()}
-                    </td>
-                    <td style={{ padding: '14px', verticalAlign: 'top', fontSize: 12 }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {lead.linkedMatterFileId ? (
-                          <span style={{ fontWeight: 800, color: '#208096' }}>
-                            Matter:{' '}
-                            <Link href="/demo/matters" style={{ color: '#208096' }}>
-                              {lead.linkedMatterFileId}
-                            </Link>
-                          </span>
-                        ) : (() => {
-                          const ccs = lead.conflict_check_status ?? 'pending'
-                          const canOpen = ccs === 'clear' || ccs === 'confirmed_no_conflict'
-                          return (
-                            <div style={{ position: 'relative' }}>
-                              <button
-                                type="button"
-                                disabled={!canOpen}
-                                onClick={() => openMatterFromLead(lead)}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: 6,
-                                  border: canOpen ? '1px solid #134252' : '1px solid rgba(94,82,64,0.2)',
-                                  background: canOpen ? 'white' : '#f5f5f5',
-                                  color: canOpen ? '#134252' : '#999',
-                                  fontWeight: 800,
-                                  fontSize: 12,
-                                  cursor: canOpen ? 'pointer' : 'not-allowed',
-                                  textAlign: 'left',
-                                }}
-                                title={canOpen ? 'Open this intake as a new matter' : 'Complete conflict check first'}
-                              >
-                                Open as matter
-                              </button>
-                              {!canOpen && (
-                                <div style={{ fontSize: 10, color: '#b45309', marginTop: 3 }}>
-                                  Complete conflict check first
-                                </div>
-                              )}
-                            </div>
-                          )
-                        })()}
-                        {lead.linkedClientId ? (
-                          <span style={{ fontWeight: 800, color: '#208096' }}>
-                            Client:{' '}
-                            <Link href={`/demo/clients#client-row-${lead.linkedClientId}`} style={{ color: '#208096' }}>
-                              View record
-                            </Link>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={clientBusy}
-                            onClick={() => createClientFromLead(lead)}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              border: '1px solid #208096',
-                              background: 'white',
-                              color: '#208096',
-                              fontWeight: 800,
-                              fontSize: 12,
-                              cursor: clientBusy ? 'not-allowed' : 'pointer',
-                              opacity: clientBusy ? 0.65 : 1,
-                              textAlign: 'left',
-                            }}
-                          >
-                            {clientBusy ? 'Creating…' : 'Create client record'}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ padding: '14px', verticalAlign: 'top', fontSize: 12, color: '#627c71', fontWeight: 700 }}>
-                      {delivery === 'email_sent' ? (
-                        <span style={{ color: '#208096' }}>Emailed (demo)</span>
-                      ) : delivery === 'link_saved' ? (
-                        <span>Link saved</span>
-                      ) : (
-                        <span style={{ color: '#999' }}>—</span>
-                      )}
-                    </td>
-                    <td style={{ padding: '14px', fontWeight: 800, color: lead.status === 'submitted' ? '#208096' : '#b45309', verticalAlign: 'top' }}>
-                      {lead.status === 'submitted' ? 'Submitted' : 'Pending client'}
-                    </td>
-                    <td style={{ padding: '14px', color: '#627c71', fontSize: 13, verticalAlign: 'top' }}>
-                      {lead.submittedIntake ? (
-                        <>
-                          <div style={{ fontWeight: 800, color: '#134252' }}>{lead.submittedIntake.clientName}</div>
-                          <div>{lead.submittedIntake.clientEmail}</div>
-                          {lead.clientSubmittedAt && (
-                            <div style={{ fontSize: '11px', marginTop: 4 }}>{new Date(lead.clientSubmittedAt).toLocaleString()}</div>
-                          )}
-                        </>
-                      ) : (
-                        <span style={{ color: '#999' }}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DemoIntakesList
+        leads={sortedLeads}
+        origin={origin}
+        clientBusyLeadId={clientBusyLeadId}
+        onRunCheck={handleRunCheck}
+        onOpenMatter={openMatterFromLead}
+        onCreateClient={createClientFromLead}
+      />
+
 
       <div
         style={{
