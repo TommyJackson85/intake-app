@@ -72,6 +72,7 @@ import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { buildFinCENBeneficialOwnershipReviewDashboard } from '@/lib/demo/fincenBeneficialOwnership'
 import { buildFinCENReportabilityReviewDashboard, FINCEN_SECTION_IDS } from '@/lib/demo/fincenReportability'
 import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentModal'
@@ -352,6 +353,7 @@ const CONDO_FINDING_TEMPLATES: { id: string; label: string; text: string }[] = [
 ]
 
 export default function MatterDetailModal({ matter, open, onClose, onArchive, initialTab }: MatterDetailModalProps) {
+  const fincenFirmSettings = useDemoFincenFirmSettings()
   const {
     documents,
     documentRequests,
@@ -431,7 +433,9 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   const condoEligible = Boolean(effectiveMatter && isCondoDiligenceEligible(effectiveMatter))
   const condoDiligence = matterId ? getCondoDiligence(matterId) : undefined
   const showCondoDiligenceTab = Boolean(condoDiligence) || condoEligible
-  const fincenRequired = Boolean(effectiveMatter && isFincenEligibleMatter(effectiveMatter))
+  const fincenRequired = Boolean(
+    fincenFirmSettings.workflowEnabled && effectiveMatter && isFincenEligibleMatter(effectiveMatter),
+  )
   const fincenCompletedFields = effectiveMatter?.fincen?.completedFields ?? 0
   const fincenPendingClient = effectiveMatter?.fincen?.certRequest?.status === 'pending_client'
 
@@ -467,14 +471,14 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   })
 
   const fincenReportabilityDashboard = useMemo(() => {
-    if (!effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
+    if (!fincenFirmSettings.workflowEnabled || !effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENReportabilityReviewDashboard(effectiveMatter)
-  }, [effectiveMatter])
+  }, [effectiveMatter, fincenFirmSettings.workflowEnabled])
 
   const fincenBeneficialOwnershipDashboard = useMemo(() => {
-    if (!effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
+    if (!fincenFirmSettings.workflowEnabled || !effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENBeneficialOwnershipReviewDashboard(effectiveMatter)
-  }, [effectiveMatter])
+  }, [effectiveMatter, fincenFirmSettings.workflowEnabled])
 
   const matterDocuments = useMemo(() => {
     if (!effectiveMatter) return []
@@ -760,8 +764,15 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   ]
 
   const intakeSummaryPayload = useMemo(
-    () => (effectiveMatter ? buildIntakeSummaryPayloadFromMatter(effectiveMatter, matterDocumentRequests) : null),
-    [effectiveMatter, matterDocumentRequests],
+    () =>
+      effectiveMatter
+        ? buildIntakeSummaryPayloadFromMatter(
+            effectiveMatter,
+            matterDocumentRequests,
+            fincenFirmSettings.workflowEnabled,
+          )
+        : null,
+    [effectiveMatter, matterDocumentRequests, fincenFirmSettings.workflowEnabled],
   )
   const portalStatusPayload = useMemo(
     () => (effectiveMatter ? buildPortalStatusPayload(effectiveMatter, matterDocumentRequests) : null),
@@ -1359,7 +1370,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                       padding: '8px 10px',
                     }}
                   >
-                    {fincenReportabilityDashboard.regulatoryNote}
+                    Firm FinCEN status date: {fincenFirmSettings.statusDate}. {fincenReportabilityDashboard.regulatoryNote}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

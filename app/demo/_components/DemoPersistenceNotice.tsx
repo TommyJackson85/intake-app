@@ -1,6 +1,7 @@
 'use client'
 
 import { DemoAiConsentFlagControl } from '@/app/demo/_components/DemoAiConsentFlagControl'
+import { DemoFincenFirmSettingsControl } from '@/app/demo/_components/DemoFincenFirmSettingsControl'
 import { DemoResetControls } from '@/app/demo/_components/DemoResetControls'
 
 /** Concise banner explaining demo persistence + reset. */
@@ -29,6 +30,7 @@ export function DemoPersistenceNotice() {
       </div>
       <DemoResetControls />
       <DemoAiConsentFlagControl />
+      <DemoFincenFirmSettingsControl />
     </div>
   )
 }

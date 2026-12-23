@@ -35,6 +35,7 @@ function blank(value: string | null | undefined): boolean {
 export function intakeSummaryFactsFromMatter(
   matter: DemoMatter,
   documentRequests: readonly DemoDocumentRequest[] = [],
+  fincenWorkflowEnabled = true,
 ): IntakeSummaryFacts {
   const missingInfo: string[] = []
   if (blank(matter.buyer.name)) missingInfo.push('Buyer name is missing.')
@@ -48,7 +49,7 @@ export function intakeSummaryFactsFromMatter(
   missingInfo.push(...readiness.why)
 
   const flags: string[] = []
-  if (isFincenEligibleMatter(matter)) {
+  if (fincenWorkflowEnabled && isFincenEligibleMatter(matter)) {
     flags.push('Cash purchase by an entity or trust. FinCEN review applies on this file.')
   }
   if (matter.property.property_type === 'Condo') {
@@ -80,6 +81,7 @@ export type IntakeSummaryFormFactsInput = {
   targetClosingDate: string
   notes: string
   propertyTaxEnabled?: boolean
+  fincenWorkflowEnabled?: boolean
 }
 
 export function intakeSummaryFactsFromIntakeForm(values: IntakeSummaryFormFactsInput): IntakeSummaryFacts {
@@ -101,7 +103,7 @@ export function intakeSummaryFactsFromIntakeForm(values: IntakeSummaryFormFactsI
 
   const flags: string[] = []
   const cash = values.matterType.toLowerCase().includes('cash')
-  if (cash && buyerType === 'entity') {
+  if (values.fincenWorkflowEnabled !== false && cash && buyerType === 'entity') {
     flags.push('Cash purchase by an entity or trust. FinCEN review may apply after the file is opened.')
   }
   if (values.propertyType === 'Condo') {

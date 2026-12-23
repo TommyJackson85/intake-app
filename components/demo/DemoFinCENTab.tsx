@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useDemoStore } from '@/lib/demo/store'
+import { fincenFirmStatusBanner } from '@/lib/demo/demoFincenFirmSettings'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { FINCEN_SECTION_IDS } from '@/lib/demo/fincenReportability'
 import type { DemoMatter, FinCENPropertyInfo, FinCENReportStatus, FinCENReportingParty } from '@/lib/demo/types'
@@ -95,6 +97,7 @@ export default function DemoFinCENTab({ matter: matterProp }: Props) {
   } = useDemoStore()
 
   const matter = getMatterById(matterProp.id) ?? matterProp
+  const fincenFirmSettings = useDemoFincenFirmSettings()
 
   const [openReporting, setOpenReporting] = useState(true)
   const [openProperty, setOpenProperty] = useState(true)
@@ -135,10 +138,7 @@ export default function DemoFinCENTab({ matter: matterProp }: Props) {
         lineHeight: 1.45,
       }}
     >
-      FinCEN residential Real Estate Report rule has been described as without legal effect during the March 2026
-      vacatur period; reporting persons are not currently required to file Real Estate Reports in that period. Use this
-      tab for internal issue-spotting and fact gathering — not as a filing order. Verify current official guidance and
-      firm process before any filing posture.
+      {fincenFirmStatusBanner(fincenFirmSettings.statusDate)}
     </div>
   )
 

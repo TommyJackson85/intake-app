@@ -38,6 +38,7 @@ import {
   condoDiligenceMattersListReviewTaskChipPresentation,
 } from '@/lib/demo/demoMatterReviewTask'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
@@ -48,8 +49,11 @@ function statusColor(status: DemoMatter['status']) {
   return matterStageColor(status)
 }
 
-function fincenListSignalPresentation(matter: DemoMatter): { label: string; bg: string; color: string; border: string } | null {
-  if (!isFincenEligibleMatter(matter)) return null
+function fincenListSignalPresentation(
+  matter: DemoMatter,
+  workflowEnabled: boolean,
+): { label: string; bg: string; color: string; border: string } | null {
+  if (!workflowEnabled || !isFincenEligibleMatter(matter)) return null
   const completed = matter.fincen?.completedFields ?? 0
   if (completed >= 111) {
     return { label: 'AML · OK', bg: '#e8f5f0', color: '#166534', border: 'rgba(47,133,90,0.35)' }
@@ -70,6 +74,7 @@ export default function DemoMattersPage() {
 function DemoMattersContent() {
   const { matters, archiveMatter, archivedMatters, getCondoDiligence, matterReviewTasks, demoEpoch, documentRequests } =
     useDemoStore()
+  const fincenFirmSettings = useDemoFincenFirmSettings()
 
   const [hoveredMatterId, setHoveredMatterId] = useState<string | null>(null)
   /** Stable id only — always re-resolve from latest open matters before render/actions. */
@@ -626,7 +631,7 @@ function DemoMattersContent() {
                     const condoRow = condoEligible ? getCondoDiligence(m.id) : undefined
                     const condoStatus: DemoCondoDiligenceMatterStatus = condoRow?.status ?? 'not_started'
                     const condoChip = condoEligible ? condoDiligenceMatterStatusPresentation(condoStatus) : null
-                    const fincenChip = fincenListSignalPresentation(m)
+                    const fincenChip = fincenListSignalPresentation(m, fincenFirmSettings.workflowEnabled)
                     const reviewTaskChip = condoDiligenceMattersListReviewTaskChipPresentation(
                       matterReviewTasks,
                       m.id,
@@ -637,7 +642,10 @@ function DemoMattersContent() {
                       new Date(),
                     )
                     const condoNeedsAttention = condoEligible && condoStatus !== 'cleared'
-                    const fincenNeedsAttention = isFincenEligibleMatter(m) && (m.fincen?.completedFields ?? 0) < 111
+                    const fincenNeedsAttention =
+                      fincenFirmSettings.workflowEnabled &&
+                      isFincenEligibleMatter(m) &&
+                      (m.fincen?.completedFields ?? 0) < 111
                     const complianceInitialTab: MatterDetailInitialTab | undefined = condoNeedsAttention
                       ? 'Condo Diligence'
                       : fincenNeedsAttention

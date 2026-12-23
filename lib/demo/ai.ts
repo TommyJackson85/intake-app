@@ -99,8 +99,9 @@ export async function requestDemoAiDraft(
 export function buildIntakeSummaryPayloadFromMatter(
   matter: DemoMatter,
   documentRequests: readonly DemoDocumentRequest[] = [],
+  fincenWorkflowEnabled = true,
 ): Record<string, unknown> {
-  const facts = intakeSummaryFactsFromMatter(matter, documentRequests)
+  const facts = intakeSummaryFactsFromMatter(matter, documentRequests, fincenWorkflowEnabled)
   return asSafePayload({
     fileId: matter.file_id,
     status: matter.status,
@@ -139,6 +140,7 @@ export type DemoIntakeSummaryFormFields = {
   targetClosingDate: string
   notes: string
   propertyTaxEnabled?: boolean
+  fincenWorkflowEnabled?: boolean
 }
 
 export function buildIntakeSummaryPayloadFromIntakeForm(values: DemoIntakeSummaryFormFields): Record<string, unknown> {
@@ -154,6 +156,7 @@ export function buildIntakeSummaryPayloadFromIntakeForm(values: DemoIntakeSummar
     targetClosingDate: values.targetClosingDate,
     notes: values.notes,
     propertyTaxEnabled: values.propertyTaxEnabled,
+    fincenWorkflowEnabled: values.fincenWorkflowEnabled,
   })
   return asSafePayload({
     clientName: values.clientName,
