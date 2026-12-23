@@ -10,6 +10,7 @@ import DemoTaskChecklist from '@/components/demo/DemoTaskChecklist'
 import DemoTimelineNotes from '@/components/demo/DemoTimelineNotes'
 import NewIntakeDemoModal from '@/app/demo/_components/NewIntakeDemoModal'
 import SystemContractMapCard from '@/app/demo/_components/SystemContractMapCard'
+import { shouldShowDemoContractMap } from '@/lib/demo/demoDevNav'
 import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemoScenariosCard'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
@@ -162,7 +163,7 @@ function DemoPageContent() {
             seeded fixtures.
           </p>
         </div>
-        <SystemContractMapCard />
+        {shouldShowDemoContractMap() ? <SystemContractMapCard /> : null}
       </div>
     )
   }
@@ -805,7 +806,7 @@ function DemoPageContent() {
       </aside>
       </div>
 
-      <SystemContractMapCard />
+      {shouldShowDemoContractMap() ? <SystemContractMapCard /> : null}
 
       <NewMatterModal
         isOpen={isNewMatterOpen}
