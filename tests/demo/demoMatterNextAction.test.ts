@@ -27,11 +27,23 @@ describe('matter next action', () => {
     expect(action.label).toBe('Follow up on 1 open document request')
   })
 
+  it('asks staff to verify wire instructions by phone before scheduling signing', () => {
+    const matter: DemoMatter = {
+      ...matterById('matter-001'),
+      status: 'Title Search',
+      tasks: completedTasks(),
+    }
+    const action = buildMatterNextAction(matter, [])
+    expect(action.label).toBe('Verify wire instructions by phone')
+  })
+
   it('asks staff to schedule signing when the file is cleared to close', () => {
     const matter: DemoMatter = {
       ...matterById('matter-001'),
       status: 'Title Search',
       tasks: completedTasks(),
+      wireInstructionPhoneVerifiedAt: '2026-12-23T15:30:00.000Z',
+      wireInstructionPhoneVerifiedByStaffId: 'staff-katherine-ruiz',
     }
     const action = buildMatterNextAction(matter, [])
     expect(action.label).toBe('Schedule signing')

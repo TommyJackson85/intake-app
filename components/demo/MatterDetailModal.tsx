@@ -64,6 +64,7 @@ import { displayOrFallback, parseOtherPartyInfo } from '@/lib/demo/matterPartyDi
 import DemoFinCENTab from '@/components/demo/DemoFinCENTab'
 import PropertyTaxMatterOverviewPanel from '@/components/demo/PropertyTaxMatterOverviewPanel'
 import TransactionContextOverviewPanel from '@/components/demo/TransactionContextOverviewPanel'
+import DemoWireInstructionVerificationCard from '@/components/demo/DemoWireInstructionVerificationCard'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { matterStage, matterStageColor } from '@/lib/demo/matterStatus'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
@@ -1058,6 +1059,8 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                 matter={effectiveMatter}
                 documentRequests={matterDocumentRequests}
               />
+
+              <DemoWireInstructionVerificationCard matter={effectiveMatter} />
 
               {(showCondoDiligenceTab ||
                 fincenSummary ||

@@ -175,6 +175,7 @@ type DemoContextType = {
   getMatterById: (matterId: string) => DemoMatter | undefined
   getArchivedMatterById: (matterId: string) => DemoMatter | undefined
   updateMatterStatus: (matterId: string, status: DemoMatter['status']) => void
+  recordWireInstructionPhoneVerification: (matterId: string, staffId: string) => void
   toggleTaskComplete: (matterId: string, taskId: string) => void
   updateTaskStatus: (matterId: string, taskId: string, status: DemoTaskStatus) => void
   addTimelineNote: (matterId: string, note: string) => void
@@ -1185,6 +1186,23 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           matters: prev.matters.map((m) =>
             m.id === matterId && !m.deletedAt ? { ...m, status: matterStage(status) } : m,
+          ),
+        }))
+      },
+      recordWireInstructionPhoneVerification: (matterId, staffId) => {
+        const actor = staffId.trim()
+        if (!actor) return
+        const verifiedAt = new Date().toISOString()
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  wireInstructionPhoneVerifiedAt: verifiedAt,
+                  wireInstructionPhoneVerifiedByStaffId: actor,
+                }
+              : m,
           ),
         }))
       },

@@ -11,6 +11,10 @@ import {
 } from '@/lib/demo/matterStatus'
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
+import {
+  WIRE_INSTRUCTION_PHONE_UNVERIFIED,
+  wireInstructionPhoneVerified,
+} from '@/lib/demo/wireInstructionVerification'
 
 export const CLEARED_TO_CLOSE_TASKS = [
   'Receive executed contract',
@@ -58,7 +62,15 @@ function incompleteTaskWhy(task: DemoTask | undefined, title: string): string | 
  * the checklist, closing date, and open document requests all agree.
  */
 export function buildMatterClosingReadiness(
-  matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates'>,
+  matter: Pick<
+    DemoMatter,
+    | 'id'
+    | 'status'
+    | 'tasks'
+    | 'key_dates'
+    | 'wireInstructionPhoneVerifiedAt'
+    | 'wireInstructionPhoneVerifiedByStaffId'
+  >,
   documentRequests: readonly DemoDocumentRequest[] = [],
   _now: Date = new Date(),
 ): MatterClosingReadiness {
@@ -86,11 +98,17 @@ export function buildMatterClosingReadiness(
     )
   }
 
+  const wireVerified = wireInstructionPhoneVerified(matter)
+  if (!wireVerified) {
+    why.push(WIRE_INSTRUCTION_PHONE_UNVERIFIED)
+  }
+
   const clearedToClose =
     CLEARED_TO_CLOSE_TASKS.every((title) => taskByTitle(tasks, title)?.status === 'completed') &&
     signing?.status !== 'completed' &&
     Boolean((matter.key_dates?.closing_date || '').trim()) &&
-    openCount === 0
+    openCount === 0 &&
+    wireVerified
 
   const stage = matterStage(matter.status)
   const message = clearedToClose

@@ -4,6 +4,7 @@
 import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
 import { buildMatterClosingReadiness, CLEARED_TO_CLOSE_TASKS } from '@/lib/demo/matterReadiness'
 import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
+import { wireInstructionPhoneVerified } from '@/lib/demo/wireInstructionVerification'
 
 export type MatterNextAction = {
   label: string
@@ -31,7 +32,15 @@ function taskAction(title: string, status: DemoTask['status'] | 'missing'): stri
 }
 
 export function buildMatterNextAction(
-  matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates'>,
+  matter: Pick<
+    DemoMatter,
+    | 'id'
+    | 'status'
+    | 'tasks'
+    | 'key_dates'
+    | 'wireInstructionPhoneVerifiedAt'
+    | 'wireInstructionPhoneVerifiedByStaffId'
+  >,
   documentRequests: readonly DemoDocumentRequest[] = [],
   now: Date = new Date(),
 ): MatterNextAction {
@@ -74,6 +83,13 @@ export function buildMatterNextAction(
     }
     if (task.status !== 'completed') {
       return { label: taskAction(title, task.status), reason: `${title} is not completed.` }
+    }
+  }
+
+  if (readiness.stage !== 'Scheduled for Closing' && !wireInstructionPhoneVerified(matter)) {
+    return {
+      label: 'Verify wire instructions by phone',
+      reason: 'Call a known phone number. Do not use a number from an email.',
     }
   }
 
