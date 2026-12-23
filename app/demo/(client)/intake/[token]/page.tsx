@@ -229,6 +229,7 @@ export default function DemoClientIntakePage() {
   return (
     <div data-testid="demo-intake-form" style={{ maxWidth: 560 }}>
       <div
+        data-testid="demo-intake-copy"
         style={{
           marginBottom: 20,
           padding: '12px 14px',
@@ -240,7 +241,7 @@ export default function DemoClientIntakePage() {
           fontSize: 13,
         }}
       >
-        Demo client intake — no real data is saved to a server. Submitting updates the firm&apos;s demo Intake / Leads list in this browser tab only.
+        Demo client intake. Submitting updates the firm&apos;s demo Intake / Leads list in this browser (localStorage). AI drafts send intake and matter fields to /api/demo-ai.
       </div>
 
       <div

@@ -85,7 +85,7 @@ export default function DemoStaffLayout({ children }: { children: React.ReactNod
           </nav>
 
           <div style={{ marginTop: '30px', fontSize: '12px', color: '#90cfd9', lineHeight: 1.45 }}>
-            Demo edits persist in this browser after refresh. Use Reset demo data to restore fixtures.
+            Demo edits persist in this browser (localStorage) after refresh. Use Reset demo data to restore fixtures.
           </div>
           <div style={{ marginTop: '12px' }}>
             <DemoResetControls compact />

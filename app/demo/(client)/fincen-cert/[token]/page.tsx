@@ -156,6 +156,7 @@ export default function DemoFinCENCertPage() {
     return (
       <div style={{ maxWidth: 560 }}>
         <div
+          data-testid="demo-fincen-copy"
           style={{
             marginBottom: 20,
             padding: '12px 14px',
@@ -167,7 +168,7 @@ export default function DemoFinCENCertPage() {
             fontSize: 13,
           }}
         >
-          Demo FinCEN certification — updates the demo matter in this browser (persists after refresh until Reset demo data).
+          Demo FinCEN certification — updates the demo matter in this browser (localStorage) and keeps it after refresh until Reset demo data. AI drafts send intake and matter fields to /api/demo-ai.
         </div>
         <div
           style={{
@@ -196,6 +197,7 @@ export default function DemoFinCENCertPage() {
   return (
     <div style={{ maxWidth: 640 }}>
       <div
+        data-testid="demo-fincen-copy"
         style={{
           marginBottom: 20,
           padding: '12px 14px',
@@ -207,7 +209,7 @@ export default function DemoFinCENCertPage() {
           fontSize: 13,
         }}
       >
-        Demo FinCEN beneficial ownership certification — no data is sent to a server.
+        Demo FinCEN beneficial ownership certification. Answers stay in this browser (localStorage). AI drafts send intake and matter fields to /api/demo-ai.
       </div>
 
       <div

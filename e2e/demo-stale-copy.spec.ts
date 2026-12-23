@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { DEMO_SEED_INTAKE_TOKENS } from '../lib/demo/demoData'
 
 async function clearDemoStorage(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
@@ -46,6 +47,58 @@ test.describe('Demo stale persistence copy', () => {
     await expect(archiveMattersCopy).toContainText('localStorage')
     await expect(archiveMattersCopy).toContainText('Reset demo data')
     await expect(page.getByText(/session-only/i)).toHaveCount(0)
+  })
+
+  test('staff banner, client intake, and FinCEN page disclose the AI draft request', async ({ page }) => {
+    const disclosure = 'AI drafts send intake and matter fields to /api/demo-ai'
+
+    await page.goto('/demo')
+    const staffBanner = page.getByTestId('demo-persistence-notice')
+    await expect(staffBanner).toContainText(disclosure)
+    await expect(staffBanner).toContainText('localStorage')
+    await expect(page.getByText(/No real client data is sent to a server/i)).toHaveCount(0)
+    await expect(page.getByText(/demo session/i)).toHaveCount(0)
+
+    await page.goto(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`)
+    const intakeCopy = page.getByTestId('demo-intake-copy')
+    await expect(intakeCopy).toContainText(disclosure)
+    await expect(intakeCopy).toContainText('localStorage')
+    await expect(page.getByText(/browser tab only/i)).toHaveCount(0)
+
+    await page.addInitScript(() => {
+      const request = {
+        id: 'fincen-cert-req-copy-ai',
+        token: 'fincen-cert-copy-ai-token',
+        matterId: 'matter-002',
+        createdAt: '2026-12-23T10:00:00.000Z',
+        recipientName: 'Marcus Delgado',
+        recipientEmail: 'marcus@example.com',
+        certUrl: '/demo/fincen-cert/fincen-cert-copy-ai-token',
+        status: 'pending',
+        submittedAt: null,
+        submittedOwners: null,
+      }
+      localStorage.setItem(
+        'lawintake-demo-fincen-cert-requests-v1',
+        JSON.stringify({ v: 1, data: [request] }),
+      )
+    })
+    await page.goto('/demo/fincen-cert/fincen-cert-copy-ai-token')
+    const fincenCopy = page.getByTestId('demo-fincen-copy')
+    await expect(fincenCopy).toContainText(disclosure)
+    await expect(fincenCopy).toContainText('localStorage')
+    await expect(page.getByText(/no data is sent to a server/i)).toHaveCount(0)
+  })
+
+  test('new matter dialog and dashboard no longer say session or in-memory', async ({ page }) => {
+    await page.goto('/demo/matters')
+    await expect(page.getByTestId('demo-matters-page')).toBeVisible()
+    await expect(page.getByText(/demo session/i)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Create new matter' }).click()
+    const dialog = page.getByTestId('demo-new-matter-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('localStorage')
+    await expect(dialog.getByText(/in-memory/i)).toHaveCount(0)
   })
 
   test('archived clients stay archived after refresh', async ({ page }) => {

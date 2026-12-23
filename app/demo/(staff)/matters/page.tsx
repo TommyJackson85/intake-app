@@ -241,7 +241,7 @@ function DemoMattersContent() {
           <h1 style={{ marginBottom: '6px', fontSize: '32px' }}>Matters</h1>
           <p style={{ margin: 0, color: '#627c71' }}>Open matters for your demo firm.</p>
           <p style={{ marginTop: '6px', marginBottom: 0, color: '#627c71', fontSize: '12px' }}>
-            Demo mode: edits persist in this browser after refresh. Use Reset demo data to restore fixtures.
+            Demo mode: edits persist in this browser (localStorage) after refresh. Use Reset demo data to restore fixtures.
           </p>
         </div>
         <button
@@ -275,7 +275,7 @@ function DemoMattersContent() {
             color: '#134252',
           }}
         >
-          <strong>Demo mode:</strong> matter created in this browser for the demo session (persists after refresh).{' '}
+          <strong>Demo mode:</strong> matter created in this browser (localStorage) and kept after refresh.{' '}
           <Link href="/auth/signup" style={{ color: '#208096', fontWeight: 800, textDecoration: 'none' }}>
             Sign up to create real matters.
           </Link>
@@ -893,7 +893,7 @@ function DemoMattersContent() {
       `}</style>
       {archivedMatters.length > 0 && (
         <p style={{ marginTop: '10px', fontSize: '12px', color: '#627c71' }}>
-          {archivedMatters.length} matter(s) archived in this demo session.{' '}
+          {archivedMatters.length} matter(s) archived in this browser (localStorage).{' '}
           <Link href="/demo/archive/matters" style={{ color: '#208096' }}>
             View Archive
           </Link>
