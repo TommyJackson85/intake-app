@@ -19,6 +19,7 @@ import {
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
 import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
 import { buildIntakeSummaryPayloadFromIntakeForm } from '@/lib/demo/ai'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 
 type Props = {
   isOpen: boolean
@@ -181,6 +182,7 @@ function newIntakeToken(): string {
 
 export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCreateDemo, mode = 'demo' }: Props) {
   const { registerIntakeLead } = useDemoStore()
+  const fincenFirmSettings = useDemoFincenFirmSettings()
   const [phase, setPhase] = useState<'editing' | 'generated'>('editing')
   const [lastDelivery, setLastDelivery] = useState<DemoIntakeDemoDelivery | null>(null)
   const [generated, setGenerated] = useState<PreviewData | null>(null)
@@ -275,8 +277,9 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
         targetClosingDate: values.targetClosingDate,
         notes: values.notes,
         propertyTaxEnabled: values.propertyTaxIssue.enabled,
+        fincenWorkflowEnabled: fincenFirmSettings.workflowEnabled,
       }),
-    [values],
+    [values, fincenFirmSettings.workflowEnabled],
   )
   const condoDiligenceMayApply = useMemo(
     () =>

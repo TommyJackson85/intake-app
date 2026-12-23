@@ -17,6 +17,7 @@ import {
   isContractFormVersion,
 } from '@/lib/demo/contractFormVersion'
 import { isRecordDate, staffInitials } from '@/lib/demo/payoffMortgageRecords'
+import { notifyDemoFincenFirmSettingsChanged } from '@/lib/demo/demoFincenFirmSettings'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
@@ -1158,6 +1159,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     persistIntakeLeads(next.intakeLeads)
     notifyDemoAiConsentNoticeChanged()
     notifyDemoAiAuditLogChanged()
+    notifyDemoFincenFirmSettingsChanged()
   }, [])
 
   const value = useMemo<DemoContextType>(() => {
