@@ -16,6 +16,7 @@ import {
   shouldShowPropertyTaxMatterOverviewPanel,
 } from '@/lib/demo/propertyTaxIssue'
 import { buildPropertyTaxDocumentRequestPresets } from '@/lib/demo/staffPropertyTaxDocumentRequestPresets'
+import { shiftDemoSeedDateString, shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 import {
   DEMO_MATTERS_STORAGE_KEY,
   DEMO_INTAKE_LEADS_STORAGE_KEY,
@@ -137,9 +138,9 @@ describe('property-tax demo scenarios (Step 6)', () => {
     expect(branch.noticeReceived).toBe(true)
     expect(branch.reportedIssueType).toBe('assessed_value')
     expect(branch.taxYear).toBe('2026')
-    expect(branch.noticeMailingDate).toEqual({ date: '2026-08-18', source: 'client_reported' })
-    expect(branch.noticeReceivedDate).toEqual({ date: '2026-08-20', source: 'client_reported' })
-    expect(branch.trimNoticeDate).toEqual({ date: '2026-08-18', source: 'client_reported' })
+    expect(branch.noticeMailingDate).toEqual({ date: shiftDemoSeedDateString('2026-08-18'), source: 'client_reported' })
+    expect(branch.noticeReceivedDate).toEqual({ date: shiftDemoSeedDateString('2026-08-20'), source: 'client_reported' })
+    expect(branch.trimNoticeDate).toEqual({ date: shiftDemoSeedDateString('2026-08-18'), source: 'client_reported' })
     expect(branch.vabPetitionFiled).toBeNull()
     expect(branch.vabHearingDate.source).toMatch(/documented|client_reported/)
     expect(branch.availableDocumentIds).toContain('ptx-trim-notice')
@@ -173,7 +174,7 @@ describe('property-tax demo scenarios (Step 6)', () => {
     expect(branch.buyerIntendedUse).toBe('flipper_investor')
     expect(branch.sellerHomesteadStatus).toBe('yes')
     expect(branch.taxBillOrTrimAvailable).toBe(true)
-    expect(branch.closingOrTransferDate).toEqual({ date: '2026-04-30', source: 'firm_verified' })
+    expect(branch.closingOrTransferDate).toEqual({ date: shiftDemoSeedDateString('2026-04-30'), source: 'firm_verified' })
     expect(matter.buyer.type).toBe('entity')
     expect(branch.status).toBe('in_progress')
 
@@ -197,7 +198,7 @@ describe('property-tax demo scenarios (Step 6)', () => {
     expect(branch.clientRole).toBe('heir_personal_representative')
     expect(branch.taxDeedSaleDate.source).toBe('documented')
     expect(branch.surplusNoticeDate.source).toBe('documented')
-    expect(branch.surplusNoticeDeadlineDate).toEqual({ date: '2026-05-15', source: 'documented' })
+    expect(branch.surplusNoticeDeadlineDate).toEqual({ date: shiftDemoSeedDateString('2026-05-15'), source: 'documented' })
     expect(branch.surplusNoticeDeadlineDate.source).not.toBe('firm_verified')
     expect(branch.status).toBe('ready_for_attorney_review')
 
@@ -222,7 +223,7 @@ describe('property-tax demo scenarios (Step 6)', () => {
     for (const scenario of PROPERTY_TAX_DEMO_SCENARIOS) {
       const built = buildPropertyTaxIssueForScenario(scenario.id)
       const matterIssue = normalizePropertyTaxIssue(getDemoMatterById(scenario.matterId)!.propertyTaxIssue)
-      expect(normalizePropertyTaxIssue(built)).toEqual(matterIssue)
+      expect(shiftDemoSeedDates(normalizePropertyTaxIssue(built))).toEqual(matterIssue)
     }
   })
 
