@@ -54,11 +54,32 @@ function DemoPageContent() {
   const [workQueueFilter, setWorkQueueFilter] = useState<CondoDiligenceWorkQueueViewFilter>('all_active')
   const [selectedWorkQueueMatterIds, setSelectedWorkQueueMatterIds] = useState<string[]>([])
   const [workQueueBulkFeedback, setWorkQueueBulkFeedback] = useState<string | null>(null)
-  /** Demo has no session current-user identity; Assigned to me stays disabled until one exists. */
-  const demoCurrentStaffId: string | null = null
+  /** Staff identity comes from the server-gated local dev sign-in. Production stays unsigned-in. */
+  const [demoCurrentStaffId, setDemoCurrentStaffId] = useState<string | null>(null)
+  const [demoSessionLabel, setDemoSessionLabel] = useState<string | null>(null)
 
   const searchParams = useSearchParams()
   const selectedMatterFromQuery = searchParams.get('matter')
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/dev/demo-session')
+      .then(async (response) => {
+        if (!response.ok) return null
+        return response.json() as Promise<{ active?: boolean; staffId?: string; label?: string }>
+      })
+      .then((data) => {
+        if (cancelled || !data?.active || typeof data.staffId !== 'string' || !data.staffId.trim()) return
+        setDemoCurrentStaffId(data.staffId)
+        setDemoSessionLabel(typeof data.label === 'string' ? data.label : null)
+      })
+      .catch(() => {
+        /* Production and flag-off builds leave Assigned to me disabled. */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const detailPanelRef = useRef<HTMLElement | null>(null)
   const didScrollForQueryRef = useRef(false)
@@ -305,6 +326,14 @@ function DemoPageContent() {
               Internal triage for matters with open or in-review Condo Diligence summary review tasks. Not a
               compliance determination or closing-readiness signal.
             </p>
+            {demoSessionLabel ? (
+              <div
+                data-testid="demo-dev-session-label"
+                style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: '#134252' }}
+              >
+                {demoSessionLabel}
+              </div>
+            ) : null}
             {workQueueDueSoonCountLabel ? (
               <div style={{ marginTop: 8 }}>
                 <span
