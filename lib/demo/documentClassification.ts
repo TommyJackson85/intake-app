@@ -152,16 +152,29 @@ export function matchDocumentToRequest(
     }
   }
 
-  if (requestClass.kind !== 'unknown' && file.kind !== requestClass.kind) {
-    return {
-      file,
-      request: requestClass,
-      status: 'mismatch',
-      message: `This file name looks like ${demoDocumentClassificationLabel(file)}. The request asks for ${requestClass.label}.`,
-    }
-  }
+  const weakMatch = file.confidence === 'weak' || requestClass.confidence === 'weak'
+  const kindsDiffer = requestClass.kind !== 'unknown' && file.kind !== requestClass.kind
+  const categoryDiffers =
+    requestClass.kind === 'unknown' && Boolean(file.category) && file.category !== request.category
 
-  if (requestClass.kind === 'unknown' && file.category && file.category !== request.category) {
+  // Broad tokens such as contract, title, HOA, and CD are too vague for a hard mismatch.
+  if (kindsDiffer || categoryDiffers) {
+    if (weakMatch) {
+      return {
+        file,
+        request: requestClass,
+        status: 'possible_mismatch',
+        message: `Possible mismatch: “${fileName.trim()}” only suggests ${file.label}. Confirm the document before treating it as ${request.title}.`,
+      }
+    }
+    if (kindsDiffer) {
+      return {
+        file,
+        request: requestClass,
+        status: 'mismatch',
+        message: `This file name looks like ${demoDocumentClassificationLabel(file)}. The request asks for ${requestClass.label}.`,
+      }
+    }
     return {
       file,
       request: requestClass,
@@ -170,7 +183,7 @@ export function matchDocumentToRequest(
     }
   }
 
-  if (file.confidence === 'weak' || requestClass.confidence === 'weak') {
+  if (weakMatch) {
     return {
       file,
       request: requestClass,

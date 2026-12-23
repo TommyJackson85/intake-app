@@ -38,14 +38,15 @@ test.describe('Demo document classification', () => {
     await expect(page.getByTestId('demo-document-classification-doc-005')).toContainText('Proof of funds')
   })
 
-  test('labels a bare contract file name as a possible purchase contract', async ({ page }) => {
+  test('labels a bare contract file name as a possible mismatch', async ({ page }) => {
     await page.goto('/demo/portal/demo-portal-matter-001')
     await page.getByRole('button', { name: 'Upload document' }).click()
     const dialog = page.getByRole('dialog', { name: 'Simulate document upload' })
     await expect(dialog).toBeVisible()
     await dialog.getByLabel('File name').fill('contract.pdf')
-    await expect(page.getByTestId('demo-upload-classification')).toContainText('Possible Purchase contract')
-    await expect(page.getByTestId('demo-upload-classification')).toContainText('Photo ID')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Possible mismatch')
+    await expect(page.getByTestId('demo-upload-classification')).toContainText('Purchase contract')
+    await expect(page.getByTestId('demo-upload-classification')).not.toContainText('This file name looks like')
   })
 
   test('labels a bare contract file name as a possible mismatch for a contract request', async ({ page }) => {

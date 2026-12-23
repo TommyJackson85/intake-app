@@ -63,4 +63,16 @@ describe('demo document classification', () => {
     const strong = matchDocumentToRequest('Executed Purchase Contract.pdf', request)
     expect(strong.status).toBe('match')
   })
+
+  it('does not hard-mismatch broad contract, title, HOA, or CD file names', () => {
+    for (const fileName of ['contract.pdf', 'title.pdf', 'HOA.pdf', 'CD.pdf']) {
+      const result = matchDocumentToRequest(fileName, photoIdRequest)
+      expect(result.status).toBe('possible_mismatch')
+      expect(result.message).toMatch(/Possible mismatch/)
+      expect(result.message).not.toMatch(/This file name looks like/)
+    }
+
+    const strong = matchDocumentToRequest('Executed Purchase Contract.pdf', photoIdRequest)
+    expect(strong.status).toBe('mismatch')
+  })
 })
