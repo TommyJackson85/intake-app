@@ -14,6 +14,7 @@ import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemo
 import DashboardLayoutFeedbackInvite from '@/app/demo/_components/DashboardLayoutFeedbackInvite'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
+import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import {
   buildCondoDiligenceWorkQueueRows,
   collectCondoDiligenceWorkQueueCompletablePrimaryTaskIds,
@@ -43,7 +44,7 @@ export default function DemoPage() {
 }
 
 function DemoPageContent() {
-  const { demoFirm, staff, matters, archivedMatters, matterReviewTasks, updateMatterStatus, updateMatterReviewTasksStatus } =
+  const { demoFirm, staff, matters, archivedMatters, matterReviewTasks, updateMatterStatus, updateMatterReviewTasksStatus, documentRequests } =
     useDemoStore()
   const [selectedMatterId, setSelectedMatterId] = useState(mattersDefault(matters))
   const [isNewMatterOpen, setIsNewMatterOpen] = useState(false)
@@ -740,7 +741,9 @@ function DemoPageContent() {
                   <td style={{ padding: '12px', color: '#627c71' }}>
                     {formatDemoClosingDate(m.key_dates.closing_date)}
                   </td>
-                  <td style={{ padding: '12px', color: statusColor(m.status), fontWeight: 700 }}>{m.status}</td>
+                  <td style={{ padding: '12px', color: statusColor(buildMatterClosingReadiness(m, documentRequests).status), fontWeight: 700 }}>
+                    {buildMatterClosingReadiness(m, documentRequests).status}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -771,7 +774,7 @@ function DemoPageContent() {
             Matter status
           </label>
           <select
-            value={selectedMatter.status}
+            value={buildMatterClosingReadiness(selectedMatter, documentRequests).status}
             onChange={(e) => updateMatterStatus(selectedMatter.id, e.target.value as DemoMatter['status'])}
             style={{ width: '100%', marginBottom: '14px', padding: '10px' }}
           >

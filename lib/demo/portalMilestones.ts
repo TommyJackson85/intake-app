@@ -171,6 +171,8 @@ export function buildPortalMilestoneView(input: {
   const openFile = findTask(tasks, /open file|open intake|welcome/i)
   const hasTimeline = (matter.timeline || []).some((event) => event && !event.deletedAt)
 
+  const titleSearchComplete = taskCompleted(titleSearch) || rank >= 2
+  const contractsReceived = taskStarted(closingPackage) || rank >= 2
   const flags: Record<PortalMilestoneId, boolean> = {
     instruction_received:
       taskCompleted(receiveContract) ||
@@ -179,9 +181,11 @@ export function buildPortalMilestoneView(input: {
       hasTimeline ||
       tasks.length > 0,
     title_search_started: taskStarted(titleSearch) || rank >= 1,
-    title_search_complete: taskCompleted(titleSearch) || rank >= 2,
-    contracts_received: taskStarted(closingPackage) || rank >= 2,
-    closing_date_set: Boolean(date) && rank >= 2,
+    title_search_complete: titleSearchComplete,
+    contracts_received: contractsReceived,
+    // A confirmed closing date stays visible from live task state, even when the
+    // file is not labeled Cleared to Close.
+    closing_date_set: Boolean(date) && (contractsReceived || rank >= 2),
     contracts_signed: taskCompleted(scheduleSigning) || rank >= 3,
     closed: rank >= 4,
   }

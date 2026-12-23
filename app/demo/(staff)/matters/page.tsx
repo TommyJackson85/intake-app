@@ -38,6 +38,7 @@ import {
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
+import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import { useSearchParams } from 'next/navigation'
 
 function statusColor(status: DemoMatter['status']) {
@@ -68,7 +69,7 @@ export default function DemoMattersPage() {
 }
 
 function DemoMattersContent() {
-  const { matters, archiveMatter, archivedMatters, getCondoDiligence, matterReviewTasks, demoEpoch } =
+  const { matters, archiveMatter, archivedMatters, getCondoDiligence, matterReviewTasks, demoEpoch, documentRequests } =
     useDemoStore()
 
   const [hoveredMatterId, setHoveredMatterId] = useState<string | null>(null)
@@ -788,7 +789,9 @@ function DemoMattersContent() {
                             {formatDemoClosingDate(m.key_dates.closing_date)}
                           </time>
                         </td>
-                        <td style={{ padding: '14px', color: statusColor(m.status), fontWeight: 800 }}>{m.status}</td>
+                        <td style={{ padding: '14px', color: statusColor(buildMatterClosingReadiness(m, documentRequests).status), fontWeight: 800 }}>
+                          {buildMatterClosingReadiness(m, documentRequests).status}
+                        </td>
                         <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
                           <MatterRowActionsMenu
                             matterId={m.id}

@@ -1,35 +1,40 @@
 'use client'
 
-import type { DemoCondoDiligence, DemoMatter, DemoTransactionContext } from '@/lib/demo/types'
+import type { DemoDocumentRequest, DemoMatter, DemoTransactionContext } from '@/lib/demo/types'
+import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
 import {
   TRANSACTION_CONTEXT_BOUNDARY_DISCLAIMER,
   TRANSACTION_CONTEXT_SECTION_TITLE,
-  buildMatterReadinessSummary,
   getTransactionContextDisplayRows,
-  matterReadinessStatusPresentation,
   shouldShowTransactionContextOverview,
 } from '@/lib/demo/transactionContext'
 
 type Props = {
-  matter: Pick<DemoMatter, 'property' | 'transactionContext'>
-  condoDiligence?: DemoCondoDiligence | null
+  matter: Pick<DemoMatter, 'id' | 'status' | 'tasks' | 'key_dates' | 'transactionContext'>
+  documentRequests?: readonly DemoDocumentRequest[]
 }
 
 /**
- * Compact Overview card: Transaction Context facts + internal readiness summary.
- * Display-only; legacy matters without context render nothing for the context block
- * but still show readiness when useful (legacy → incomplete).
+ * Compact Overview card: Transaction Context facts + the same closing-readiness
+ * status used for the Cleared to Close label.
+ * Display-only; legacy matters without context still show the readiness why-list.
  */
-export default function TransactionContextOverviewPanel({ matter, condoDiligence }: Props) {
+function readinessPresentation(clearedToClose: boolean): {
+  bg: string
+  color: string
+  border: string
+} {
+  if (clearedToClose) {
+    return { bg: '#e8f5f0', color: '#2f855a', border: 'rgba(47,133,90,0.35)' }
+  }
+  return { bg: '#fff8e6', color: '#8a6d1d', border: 'rgba(240,180,41,0.45)' }
+}
+
+export default function TransactionContextOverviewPanel({ matter, documentRequests = [] }: Props) {
   const context = matter.transactionContext as DemoTransactionContext | undefined
   const showContext = shouldShowTransactionContextOverview(context)
-  const readiness = buildMatterReadinessSummary({
-    transactionContext: context,
-    propertyType: matter.property.property_type,
-    condoRequiredDocuments: condoDiligence?.requiredDocuments ?? null,
-    condoMatterStatus: condoDiligence?.status ?? null,
-  })
-  const readinessPresentation = matterReadinessStatusPresentation(readiness.status)
+  const readiness = buildMatterClosingReadiness(matter, documentRequests)
+  const presentation = readinessPresentation(readiness.clearedToClose)
   const rows = getTransactionContextDisplayRows(context)
 
   // Always show readiness on Overview so legacy matters get a neutral incomplete cue
@@ -93,13 +98,13 @@ export default function TransactionContextOverviewPanel({ matter, condoDiligence
               borderRadius: 999,
               fontSize: 11,
               fontWeight: 800,
-              background: readinessPresentation.bg,
-              color: readinessPresentation.color,
-              border: `1px solid ${readinessPresentation.border}`,
+              background: presentation.bg,
+              color: presentation.color,
+              border: `1px solid ${presentation.border}`,
               whiteSpace: 'nowrap',
             }}
           >
-            {readinessPresentation.label}
+            {readiness.status}
           </span>
         </div>
         <p
@@ -108,12 +113,12 @@ export default function TransactionContextOverviewPanel({ matter, condoDiligence
         >
           {readiness.message}
         </p>
-        {readiness.items.length > 0 ? (
+        {readiness.why.length > 0 ? (
           <ul
             data-testid="matter-readiness-items"
             style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 11, color: '#627c71', lineHeight: 1.45 }}
           >
-            {readiness.items.map((item) => (
+            {readiness.why.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>

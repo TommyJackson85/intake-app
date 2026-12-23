@@ -30,7 +30,7 @@ export const MILESTONE_ORDER: MatterMilestoneStatus[] = [
 ]
 
 const DEMO_MILESTONE_LOG_FIXTURES: DemoMilestoneLog[] = [
-  // matter-001 — Cleared to Close (financed residential purchase)
+  // matter-001 — Title Search; payoff and closing disclosure are still in progress
   { id: 'ml-001-1', matter_id: 'matter-001', status: 'instruction_received', label: 'Instruction received', logged_at: '2026-03-04T09:22:00.000Z', note: 'Fully executed FAR/BAR contract received.' },
   { id: 'ml-001-2', matter_id: 'matter-001', status: 'aml_checks_started', label: 'AML checks started', logged_at: '2026-03-04T11:00:00.000Z', note: 'ID verification initiated for buyer and seller.' },
   { id: 'ml-001-3', matter_id: 'matter-001', status: 'aml_checks_complete', label: 'AML checks complete', logged_at: '2026-03-06T14:30:00.000Z', note: 'All parties cleared.' },
