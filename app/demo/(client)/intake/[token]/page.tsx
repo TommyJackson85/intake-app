@@ -18,7 +18,11 @@ import {
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
 import { useAiDraft } from '@/lib/demo/ai'
-import { buildIntakeFollowups, buildIntakeFollowupsPayload } from '@/lib/demo/intakeFollowups'
+import {
+  applyIntakeFollowupDraft,
+  buildIntakeFollowups,
+  buildIntakeFollowupsPayload,
+} from '@/lib/demo/intakeFollowups'
 
 function normalizeSnapshot(s: DemoIntakeSnapshot): DemoIntakeSnapshot {
   return {
@@ -98,9 +102,18 @@ export default function DemoClientIntakePage() {
   }, [lead])
 
   const submitted = lead?.status === 'submitted'
-  const followups = useMemo(() => (form ? buildIntakeFollowups(form) : []), [form])
+  const deterministicFollowups = useMemo(() => (form ? buildIntakeFollowups(form) : []), [form])
   const followupsPayload = useMemo(() => (form ? buildIntakeFollowupsPayload(form) : null), [form])
-  useAiDraft('intakeFollowups', followupsPayload, { enabled: Boolean(form) && !submitted })
+  const followupDraft = useAiDraft('intakeFollowups', followupsPayload, {
+    enabled: Boolean(form) && !submitted,
+  })
+  const followups = useMemo(
+    () =>
+      followupDraft.status === 'success'
+        ? applyIntakeFollowupDraft(deterministicFollowups, followupDraft.data)
+        : deterministicFollowups,
+    [deterministicFollowups, followupDraft.data, followupDraft.status],
+  )
   const followUpAnswers = form?.followUpAnswers ?? {}
 
   const setField = <K extends keyof DemoIntakeSnapshot>(k: K, v: DemoIntakeSnapshot[K]) => {
