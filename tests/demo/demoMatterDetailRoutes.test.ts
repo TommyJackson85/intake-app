@@ -4,6 +4,7 @@ import {
   getDemoMatterFileIds,
 } from '@/lib/demo/demoMatters'
 import {
+  findArchivedDemoMatterDetailInStore,
   findDemoMatterByDetailParam,
   findDemoMatterDetailInStore,
   getDemoMatterDetailIds,
@@ -74,5 +75,12 @@ describe('demoMatterDetailRoutes', () => {
     } as DemoMatter
 
     expect(findDemoMatterDetailInStore('FL-2026-010', [archived])).toBeNull()
+    expect(findArchivedDemoMatterDetailInStore('FL-2026-010', [archived])).toMatchObject({
+      id: 'matter-created-010',
+      file_id: 'FL-2026-010',
+    })
+    expect(findArchivedDemoMatterDetailInStore('matter-created-010', [], [archived])?.file_id).toBe(
+      'FL-2026-010',
+    )
   })
 })

@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useDemoStore } from '@/lib/demo/store'
+import { demoMatterDisplayLabel } from '@/lib/demo/demoMatterLabel'
 import AddClientDemoModal from '@/app/demo/_components/AddClientDemoModal'
 
 export default function DemoClientsPage() {
-  const { clients, matters, archiveClient, archivedClients } = useDemoStore()
+  const { clients, matters, archivedMatters, archiveClient, archivedClients } = useDemoStore()
   const [addClientOpen, setAddClientOpen] = useState(false)
   const [createdClientName, setCreatedClientName] = useState<string | null>(null)
 
@@ -61,14 +62,19 @@ export default function DemoClientsPage() {
           <tbody>
             {clients.map((client) => {
               const matterLabels = client.linked_matter_ids
-                .map((id) => matters.find((m) => m.id === id)?.file_id ?? id)
+                .map((id) => demoMatterDisplayLabel(id, matters, archivedMatters))
                 .join(', ')
               return (
                 <tr id={`client-row-${client.id}`} key={client.id} style={{ borderBottom: '1px solid rgba(94, 82, 64, 0.2)' }}>
                   <td style={{ padding: '16px', fontWeight: 700, color: '#134252' }}>{client.full_name}</td>
                   <td style={{ padding: '16px' }}>{client.email}</td>
                   <td style={{ padding: '16px' }}>{client.phone}</td>
-                  <td style={{ padding: '16px', color: '#627c71' }}>{matterLabels || '—'}</td>
+                  <td
+                    data-testid={`demo-client-linked-matters-${client.id}`}
+                    style={{ padding: '16px', color: '#627c71' }}
+                  >
+                    {matterLabels || '—'}
+                  </td>
                   <td style={{ padding: '16px' }}>
                     <button
                       type="button"

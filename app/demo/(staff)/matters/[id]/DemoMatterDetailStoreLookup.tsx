@@ -3,8 +3,14 @@
 import { useEffect, useState } from 'react'
 
 import DemoMattersFallback from '@/components/demo/DemoMattersFallback'
-import { findDemoMatterDetailInStore } from '@/lib/demo/demoMatterDetailRoutes'
-import { buildDemoMatterNotFoundCopy } from '@/lib/demo/demoMattersFallback'
+import {
+  findArchivedDemoMatterDetailInStore,
+  findDemoMatterDetailInStore,
+} from '@/lib/demo/demoMatterDetailRoutes'
+import {
+  buildDemoMatterArchivedCopy,
+  buildDemoMatterNotFoundCopy,
+} from '@/lib/demo/demoMattersFallback'
 import { readDemoMattersFromStorage, useDemoStore } from '@/lib/demo/store'
 
 import DemoMatterDetailRedirect from './DemoMatterDetailRedirect'
@@ -19,7 +25,7 @@ type DemoMatterDetailStoreLookupProps = {
  * is not treated as missing before hydration.
  */
 export default function DemoMatterDetailStoreLookup({ routeId }: DemoMatterDetailStoreLookupProps) {
-  const { matters } = useDemoStore()
+  const { matters, archivedMatters } = useDemoStore()
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -45,11 +51,20 @@ export default function DemoMatterDetailStoreLookup({ routeId }: DemoMatterDetai
     )
   }
 
-  const matter = findDemoMatterDetailInStore(routeId, readDemoMattersFromStorage(), matters)
+  const stored = readDemoMattersFromStorage()
+  const live = [...matters, ...archivedMatters]
+  const matter = findDemoMatterDetailInStore(routeId, stored, live)
   if (!matter) {
+    const archived = findArchivedDemoMatterDetailInStore(routeId, stored, live)
     return (
       <div style={{ padding: '8px 0' }}>
-        <DemoMattersFallback copy={buildDemoMatterNotFoundCopy({ attemptedRef: routeId })} />
+        <DemoMattersFallback
+          copy={
+            archived
+              ? buildDemoMatterArchivedCopy({ fileId: archived.file_id })
+              : buildDemoMatterNotFoundCopy({ attemptedRef: routeId })
+          }
+        />
       </div>
     )
   }
