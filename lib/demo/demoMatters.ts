@@ -5,6 +5,7 @@
  * `/demo/matters/[id]` detail routes. Demo-only — no Supabase/DB coupling.
  */
 import type { DemoMatter } from '@/lib/demo/types'
+import { seedContractFormVersion } from '@/lib/demo/contractFormVersion'
 import { buildPropertyTaxDemoScenarioMatters } from '@/lib/demo/propertyTaxDemoScenarios'
 import { shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 
@@ -328,7 +329,10 @@ const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
   ...buildPropertyTaxDemoScenarioMatters(),
 ]
 
-export const DEMO_MATTERS: readonly DemoMatter[] = shiftDemoSeedDates(DEMO_MATTER_FIXTURES)
+export const DEMO_MATTERS: readonly DemoMatter[] = shiftDemoSeedDates(DEMO_MATTER_FIXTURES).map((matter) => ({
+  ...matter,
+  contractFormVersion: seedContractFormVersion(matter),
+}))
 
 /** Return the canonical demo matters collection. */
 export function getDemoMatters(): readonly DemoMatter[] {
