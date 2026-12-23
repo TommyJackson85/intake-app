@@ -10,6 +10,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
 import { refreshLegacySeedCalendarDate, refreshLegacySeedMatterDates } from '@/lib/demo/demoSeedDates'
+import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
 import type {
   DemoFinCEN,
   DemoFinCENCertRequest,
@@ -1325,6 +1326,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         })
       },
       submitDemoIntakeLead: (token, intake) => {
+        if (!demoClientIntakeIsValid(intake)) return
         const at = new Date().toISOString()
         setState((prev) => {
           const lead = prev.intakeLeads.find((l) => l.token === token)
