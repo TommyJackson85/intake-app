@@ -58,4 +58,13 @@ describe('demo stale persistence copy', () => {
     expect(fincen).toContain('localStorage')
     expect(fincen).not.toContain('no data is sent to a server')
   })
+
+  it('describes the demo AI lab history as localStorage rather than a tab or session', () => {
+    const devLab = read('app/demo/(staff)/dev/ai-payloads/page.tsx')
+    expect(devLab).toContain('localStorage')
+    expect(devLab).not.toMatch(/this tab\/session/i)
+    expect(devLab).not.toMatch(/this tab only/i)
+    expect(devLab).not.toMatch(/sessionStorage only/i)
+    expect(devLab).not.toMatch(/via sessionStorage/i)
+  })
 })

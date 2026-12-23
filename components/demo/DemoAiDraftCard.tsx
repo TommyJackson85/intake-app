@@ -9,6 +9,7 @@ import {
   type IntakeSummaryDraft,
   type PortalStatusDraft,
 } from '@/lib/demo/ai'
+import { DEMO_AI_DRAFT_DISCLOSURE, DEMO_AI_LAWYER_MUST_REVIEW } from '@/lib/demo/demoAiDisclosure'
 
 const cardStyle: CSSProperties = {
   border: '1px solid rgba(94,82,64,0.18)',
@@ -130,6 +131,12 @@ export default function DemoAiDraftCard({
           Regenerate
         </button>
       </div>
+      <p
+        data-testid="demo-ai-draft-disclosure"
+        style={{ margin: '0 0 8px', fontSize: 12, color: '#627c71', lineHeight: 1.45 }}
+      >
+        {DEMO_AI_DRAFT_DISCLOSURE} {DEMO_AI_LAWYER_MUST_REVIEW}
+      </p>
       {status === 'loading' || status === 'idle' ? (
         <div style={{ fontSize: 13, color: '#627c71' }}>Preparing draft…</div>
       ) : null}

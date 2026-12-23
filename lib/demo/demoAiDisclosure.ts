@@ -23,3 +23,9 @@ export const DEMO_INTAKE_AI_ASSISTANT_NOTICE =
 
 export const DEMO_INTAKE_EXISTING_LAWYER_NOTICE =
   'Already have a lawyer? Contact that lawyer about this transaction. This form does not replace advice from your lawyer.'
+
+/** Shown wherever a demo AI draft is visible. */
+export const DEMO_AI_DRAFT_DISCLOSURE =
+  'An AI assistant prepared this draft. It is not a lawyer or a law firm employee, and it is not legal advice.'
+
+export const DEMO_AI_LAWYER_MUST_REVIEW = 'A lawyer must review this AI draft.'

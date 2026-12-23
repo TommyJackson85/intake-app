@@ -24,6 +24,7 @@ import {
   buildIntakeFollowupsPayload,
 } from '@/lib/demo/intakeFollowups'
 import {
+  DEMO_AI_LAWYER_MUST_REVIEW,
   DEMO_INTAKE_AI_ASSISTANT_NOTICE,
   DEMO_INTAKE_EXISTING_LAWYER_NOTICE,
 } from '@/lib/demo/demoAiDisclosure'
@@ -275,6 +276,7 @@ export default function DemoClientIntakePage() {
         }}
       >
         <p style={{ margin: 0 }}>{DEMO_INTAKE_AI_ASSISTANT_NOTICE}</p>
+        <p style={{ margin: '8px 0 0', fontWeight: 800 }}>{DEMO_AI_LAWYER_MUST_REVIEW}</p>
         <p style={{ margin: '8px 0 0', fontWeight: 800 }}>{DEMO_INTAKE_EXISTING_LAWYER_NOTICE}</p>
       </div>
 
@@ -445,7 +447,7 @@ export default function DemoClientIntakePage() {
                 A few follow-up questions
               </div>
               <p style={{ margin: '0 0 10px', color: '#627c71', fontSize: 13, lineHeight: 1.45 }}>
-                These questions change with the answers above. They are optional.
+                These questions change with the answers above. They are optional. {DEMO_AI_LAWYER_MUST_REVIEW}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {followups.map((item) => (

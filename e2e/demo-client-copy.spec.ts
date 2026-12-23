@@ -30,6 +30,7 @@ test.describe('Demo client-safe copy', () => {
     await expect(notice).toContainText('AI assistant')
     await expect(notice).toContainText('not a lawyer')
     await expect(notice).toContainText('Already have a lawyer?')
+    await expect(notice).toContainText('A lawyer must review this AI draft.')
     await expect(page.getByText('AI draft - staff to review')).toHaveCount(0)
   })
 
