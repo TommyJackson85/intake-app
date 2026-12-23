@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import DemoAiConsentNotice from '@/components/demo/DemoAiConsentNotice'
 
 /**
  * Client token routes (`/demo/portal`, `/demo/intake`, `/demo/fincen-cert`)
@@ -20,9 +21,13 @@ export default function DemoClientLayout({ children }: { children: React.ReactNo
       }}
     >
       {isPortal ? (
-        children
+        <>
+          <DemoAiConsentNotice portal />
+          {children}
+        </>
       ) : (
         <div className="px-4 py-6 lg:px-10 lg:py-10" style={{ maxWidth: 880, margin: '0 auto' }}>
+          <DemoAiConsentNotice />
           {children}
         </div>
       )}
