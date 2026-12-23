@@ -15,6 +15,9 @@
 export const DEMO_PORTAL_AI_DRAFT_LABEL =
   'Draft status update. An AI assistant prepared this wording. It is not a lawyer or a law firm employee, and it is not legal advice.'
 
+export const DEMO_PORTAL_AI_REVIEWED_LABEL =
+  'Reviewed status update. An AI assistant prepared this wording, and the firm reviewed it. It is not a lawyer or a law firm employee, and it is not legal advice.'
+
 export const DEMO_INTAKE_AI_ASSISTANT_NOTICE =
   'This intake form uses an AI assistant to draft follow-up questions. The assistant is an AI program, not a lawyer or an employee of the law firm, and it does not give legal advice.'
 
