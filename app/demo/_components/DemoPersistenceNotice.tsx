@@ -1,5 +1,6 @@
 'use client'
 
+import { DemoAiConsentFlagControl } from '@/app/demo/_components/DemoAiConsentFlagControl'
 import { DemoResetControls } from '@/app/demo/_components/DemoResetControls'
 
 /** Concise banner explaining demo persistence + reset. */
@@ -27,6 +28,7 @@ export function DemoPersistenceNotice() {
         fixtures. AI drafts send intake and matter fields to <code>/api/demo-ai</code>.
       </div>
       <DemoResetControls />
+      <DemoAiConsentFlagControl />
     </div>
   )
 }
