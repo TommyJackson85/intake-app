@@ -11,6 +11,7 @@ import {
   intakeSummaryFactsFromMatter,
 } from '@/lib/demo/intakeSummaryFacts'
 import type { DemoDocumentRequest, DemoMatter } from '@/lib/demo/types'
+import { recordDemoAiAuditRequest } from '@/lib/demo/demoAiAuditLog'
 import {
   stripSensitiveDemoAiFields,
   type DemoAiDraftData,
@@ -86,7 +87,13 @@ export async function requestDemoAiDraft(
     throw new Error('AI draft response was incomplete.')
   }
 
-  return json as DemoAiDraftResponse
+  const result = json as DemoAiDraftResponse
+  recordDemoAiAuditRequest({
+    feature,
+    payload: asSafePayload(payload),
+    source: result.source,
+  })
+  return result
 }
 
 export function buildIntakeSummaryPayloadFromMatter(

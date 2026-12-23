@@ -11,6 +11,10 @@ import {
 } from '@/lib/demo/demoPersistence'
 import { portalStatusDraftSchema, type PortalStatusDraft } from '@/lib/demo/demoAiShared'
 import { portalStatusTextIsClientSafe } from '@/lib/demo/portalStatusMessage'
+import {
+  demoAiAuditFieldNamesFromPayloadKey,
+  recordDemoAiAuditApproval,
+} from '@/lib/demo/demoAiAuditLog'
 
 export type DemoPortalStatusApproval = {
   matterId: string
@@ -97,5 +101,12 @@ export function approvePortalStatusDraft(input: {
   }
   const next = { ...readPortalStatusApprovals(), [matterId]: approval }
   writePortalStatusApprovals(next)
+  recordDemoAiAuditApproval({
+    feature: 'portalStatus',
+    fields: demoAiAuditFieldNamesFromPayloadKey(payloadKey),
+    staffId,
+    at: approval.approvedAt,
+    matterId,
+  })
   return approval
 }

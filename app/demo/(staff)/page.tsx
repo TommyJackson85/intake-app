@@ -12,6 +12,7 @@ import NewIntakeDemoModal from '@/app/demo/_components/NewIntakeDemoModal'
 import SystemContractMapCard from '@/app/demo/_components/SystemContractMapCard'
 import { shouldShowDemoContractMap } from '@/lib/demo/demoDevNav'
 import PropertyTaxDemoScenariosCard from '@/app/demo/_components/PropertyTaxDemoScenariosCard'
+import DemoAiAuditLogPanel from '@/components/demo/DemoAiAuditLogPanel'
 import { getMatterPartyDisplayRows } from '@/lib/demo/matterPartyDisplay'
 import { countClosingsWithinNextDays, formatDemoClosingDate } from '@/lib/demo/demoSeedDates'
 import { buildMatterClosingReadiness } from '@/lib/demo/matterReadiness'
@@ -850,6 +851,8 @@ function DemoPageContent() {
         </div>
       </aside>
       </div>
+
+      <DemoAiAuditLogPanel />
 
       {shouldShowDemoContractMap() ? <SystemContractMapCard /> : null}
 
