@@ -6,6 +6,7 @@ import { demoSeedData } from '@/lib/demo/demoData'
 import { useAiDraft, type PortalStatusDraft } from '@/lib/demo/ai'
 import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
 import { buildPortalStatusMessage, buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
+import { DEMO_PORTAL_AI_DRAFT_LABEL } from '@/lib/demo/demoAiDisclosure'
 import { buildClientDocumentRequestStatusView } from '@/lib/demo/clientDocumentRequestStatus'
 import { validateClientDocumentUploadFileName } from '@/lib/demo/clientDocumentRequestUpload'
 import { matchDocumentToRequest } from '@/lib/demo/documentClassification'
@@ -82,12 +83,13 @@ export default function ClientPortalPage() {
     [documentRequests, matter],
   )
   const portalStatusDraft = useAiDraft('portalStatus', portalStatusPayload, { enabled: Boolean(matter) })
-  const portalStatusMessage =
+  const portalStatusFromAi =
     portalStatusDraft.status === 'success' &&
     portalStatusDraft.data &&
     'clientFacingSummary' in portalStatusDraft.data
-      ? (portalStatusDraft.data as PortalStatusDraft)
-      : portalStatusFallback
+  const portalStatusMessage = portalStatusFromAi
+    ? (portalStatusDraft.data as PortalStatusDraft)
+    : portalStatusFallback
 
   if (!matter || !milestoneView || !portalStatusFallback) {
     return (
@@ -142,6 +144,14 @@ export default function ClientPortalPage() {
               style={{ margin: '10px 0 0', fontSize: 14, color: '#134252', lineHeight: 1.5 }}
             >
               {portalStatusMessage.clientFacingSummary}
+            </p>
+          ) : null}
+          {portalStatusFromAi ? (
+            <p
+              data-testid="demo-portal-status-draft-label"
+              style={{ margin: '8px 0 0', fontSize: 12, color: '#627c71', lineHeight: 1.45 }}
+            >
+              {DEMO_PORTAL_AI_DRAFT_LABEL}
             </p>
           ) : null}
           {milestoneView.waitingOnDocuments && (
