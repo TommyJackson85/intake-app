@@ -105,6 +105,8 @@ describe('conflictCheckReview', () => {
       intake: {
         ...base.intake,
         clientName: 'Unique Person',
+        clientEmail: 'unique.person@example.com',
+        clientPhone: '(407) 555-0188',
         propertyAddress: '999 Nowhere Rd, Orlando, FL 32801',
       },
     })

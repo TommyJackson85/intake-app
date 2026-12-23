@@ -11,6 +11,7 @@ import type {
 import { effectiveIntakeSnapshot } from '@/lib/demo/demoIntakeFlow'
 import { parseOtherPartyInfo } from '@/lib/demo/matterPartyDisplay'
 import type { AddDemoDocumentInput } from '@/lib/demo/demoDocument'
+import { emailMatch, personNameMatch, personNameMatchKind, phoneMatch, propertyMatch } from '@/lib/demo/conflictMatch'
 
 export const CONFLICT_CHECK_REVIEW_MEMO_SUBTYPE = 'conflict_check_review_memo'
 
@@ -146,39 +147,10 @@ export function conflictCheckReviewStatusPresentation(
   }
 }
 
-function normalizeToken(value: string | null | undefined): string {
-  return (value || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function significantTokens(value: string | null | undefined): string[] {
-  return normalizeToken(value)
-    .split(' ')
-    .filter((token) => token.length >= 3)
-}
-
-function personNameMatch(a: string | null | undefined, b: string | null | undefined): boolean {
-  const left = significantTokens(a)
-  const right = significantTokens(b)
-  if (left.length === 0 || right.length === 0) return false
-  if (normalizeToken(a) === normalizeToken(b)) return true
-  const shared = left.filter((token) => right.includes(token))
-  return shared.length >= 2 || (shared.length === 1 && (left.length === 1 || right.length === 1))
-}
-
-function propertyMatch(a: string | null | undefined, b: string | null | undefined): boolean {
-  const left = normalizeToken(a)
-  const right = normalizeToken(b)
-  if (!left || !right) return false
-  if (left === right) return true
-  if (left.includes(right) || right.includes(left)) return true
-  const leftTokens = significantTokens(left)
-  const rightTokens = significantTokens(right)
-  const shared = leftTokens.filter((token) => rightTokens.includes(token))
-  return shared.length >= 3
+function nameHitDetail(subject: string, matched: string, target: string): string {
+  return personNameMatchKind(subject, matched) === 'close'
+    ? `Lead name is a close match to ${target}`
+    : `Lead name matches ${target}`
 }
 
 export function intakeDisplayName(lead: DemoIntakeLead): string {
@@ -204,8 +176,21 @@ function dedupeHits(hits: ConflictScreenHit[]): ConflictScreenHit[] {
   )
 }
 
+function contactHitDetail(
+  subjectEmail: string,
+  subjectPhone: string,
+  email: string,
+  phone: string,
+  target: string,
+): string | null {
+  if (emailMatch(subjectEmail, email)) return `Lead email matches ${target}`
+  if (phoneMatch(subjectPhone, phone)) return `Lead phone matches ${target}`
+  return null
+}
+
 /**
- * Demo heuristic screening across clients, matters, and other intakes.
+ * Deterministic screening across clients, matters, and other intakes.
+ * Close name, email, phone, and address matches are rule-based.
  * Operational indicator only — not a legal conflict determination.
  */
 export function runConflictCheckScreening(input: {
@@ -218,22 +203,35 @@ export function runConflictCheckScreening(input: {
   const { lead, matters, clients } = input
   const intakeLeads = input.intakeLeads || []
   const screenedAt = input.nowIso || new Date().toISOString()
+  const snapshot = effectiveIntakeSnapshot(lead)
   const subjectName = intakeDisplayName(lead)
   const subjectProperty = intakePropertyAddress(lead)
+  const subjectEmail = (snapshot.clientEmail || '').trim()
+  const subjectPhone = (snapshot.clientPhone || '').trim()
   const hits: ConflictScreenHit[] = []
 
   for (const client of clients) {
     if (client.deletedAt) continue
     if (lead.linkedClientId && client.id === lead.linkedClientId) continue
-    if (!personNameMatch(subjectName, client.full_name)) continue
-    hits.push({
-      kind: 'person',
-      label: 'Person match',
-      detail: `Lead name matches existing client ${client.full_name}`,
-      matchedAgainst: client.full_name,
-      sourceId: client.id,
-      sourceType: 'client',
-    })
+    const contactDetail = contactHitDetail(
+      subjectEmail,
+      subjectPhone,
+      client.email,
+      client.phone,
+      `existing client ${client.full_name}`,
+    )
+    if (personNameMatch(subjectName, client.full_name) || contactDetail) {
+      hits.push({
+        kind: 'person',
+        label: contactDetail && !personNameMatch(subjectName, client.full_name) ? 'Contact match' : 'Person match',
+        detail: personNameMatch(subjectName, client.full_name)
+          ? nameHitDetail(subjectName, client.full_name, `existing client ${client.full_name}`)
+          : contactDetail || '',
+        matchedAgainst: client.full_name,
+        sourceId: client.id,
+        sourceType: 'client',
+      })
+    }
   }
 
   for (const matter of matters) {
@@ -250,29 +248,65 @@ export function runConflictCheckScreening(input: {
       hits.push({
         kind: 'person',
         label: 'Person match',
-        detail: `Lead name matches buyer on ${matterLabel}`,
+        detail: nameHitDetail(subjectName, buyerName, `buyer on ${matterLabel}`),
         matchedAgainst: buyerName,
         sourceId: matter.id,
         sourceType: 'matter',
       })
+    } else {
+      const contactDetail = contactHitDetail(
+        subjectEmail,
+        subjectPhone,
+        matter.buyer?.email || matter.buyerEmail || '',
+        matter.buyer?.phone || matter.buyerPhone || '',
+        `buyer on ${matterLabel}`,
+      )
+      if (contactDetail) {
+        hits.push({
+          kind: 'person',
+          label: 'Contact match',
+          detail: contactDetail,
+          matchedAgainst: buyerName || matter.buyer?.email || '',
+          sourceId: matter.id,
+          sourceType: 'matter',
+        })
+      }
     }
 
     if (personNameMatch(subjectName, sellerName)) {
       hits.push({
         kind: 'person',
         label: 'Person match',
-        detail: `Lead name matches seller on ${matterLabel}`,
+        detail: nameHitDetail(subjectName, sellerName, `seller on ${matterLabel}`),
         matchedAgainst: sellerName,
         sourceId: matter.id,
         sourceType: 'matter',
       })
+    } else {
+      const contactDetail = contactHitDetail(
+        subjectEmail,
+        subjectPhone,
+        matter.seller?.email || matter.sellerEmail || '',
+        matter.seller?.phone || matter.sellerPhone || '',
+        `seller on ${matterLabel}`,
+      )
+      if (contactDetail) {
+        hits.push({
+          kind: 'person',
+          label: 'Contact match',
+          detail: contactDetail,
+          matchedAgainst: sellerName || matter.seller?.email || '',
+          sourceId: matter.id,
+          sourceType: 'matter',
+        })
+      }
     }
 
     if (otherPartyName && personNameMatch(subjectName, otherPartyName)) {
       hits.push({
         kind: 'other_party',
         label: 'Other-party overlap',
-        detail: `Lead name matches other party on ${matterLabel}`,
+        detail: nameHitDetail(subjectName, otherPartyName, `other party on ${matterLabel}`),
         matchedAgainst: otherPartyName,
         sourceId: matter.id,
         sourceType: 'matter',
@@ -293,14 +327,24 @@ export function runConflictCheckScreening(input: {
 
   for (const other of intakeLeads) {
     if (other.id === lead.id) continue
+    const otherSnapshot = effectiveIntakeSnapshot(other)
     const otherName = intakeDisplayName(other)
     const otherProperty = intakePropertyAddress(other)
+    const contactDetail = contactHitDetail(
+      subjectEmail,
+      subjectPhone,
+      otherSnapshot.clientEmail || '',
+      otherSnapshot.clientPhone || '',
+      `other intake ${other.fileReference || other.id}`,
+    )
 
-    if (personNameMatch(subjectName, otherName)) {
+    if (personNameMatch(subjectName, otherName) || contactDetail) {
       hits.push({
         kind: 'person',
-        label: 'Person match',
-        detail: `Lead name matches other intake ${other.fileReference || other.id}`,
+        label: contactDetail && !personNameMatch(subjectName, otherName) ? 'Contact match' : 'Person match',
+        detail: personNameMatch(subjectName, otherName)
+          ? nameHitDetail(subjectName, otherName, `other intake ${other.fileReference || other.id}`)
+          : contactDetail || '',
         matchedAgainst: otherName,
         sourceId: other.id,
         sourceType: 'intake',

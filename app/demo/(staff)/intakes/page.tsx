@@ -526,6 +526,16 @@ export default function DemoIntakesPage() {
                 <p style={{ color: '#134252', fontSize: 14, lineHeight: 1.6, margin: '0 0 12px' }}>
                   &ldquo;{effectiveIntakeSnapshot(conflictModal.lead).clientName}&rdquo; matches existing records:
                 </p>
+                <div data-testid="demo-conflict-hit-details" style={{ marginBottom: 14 }}>
+                  {conflictModal.result.screening.hits.map((hit) => (
+                    <div
+                      key={`${hit.kind}-${hit.sourceId}-${hit.detail}`}
+                      style={{ fontSize: 12, color: '#627c71', marginBottom: 4 }}
+                    >
+                      {hit.detail}
+                    </div>
+                  ))}
+                </div>
 
                 {conflictModal.result.clientMatches.length > 0 && (
                   <div style={{ marginBottom: 14 }}>
