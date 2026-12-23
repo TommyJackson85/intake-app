@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <h1 style={{ fontSize: '32px', marginBottom: '24px' }}>Privacy Policy</h1>
       
       <p style={{ color: '#627c71', marginBottom: '32px', fontSize: '14px' }}>
-        Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+        Last updated: February 16, 2026
       </p>
 
       {/* TODO: Replace with solicitor-approved content */}

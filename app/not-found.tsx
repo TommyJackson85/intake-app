@@ -1,10 +1,16 @@
+'use client'
+
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 /**
- * App-wide not-found. Used when a route has no segment-level not-found
- * (e.g. static `dynamicParams = false` unknown paths). Keeps copy non-technical.
+ * App-wide not-found. Demo-matter recovery is shown only on /demo routes.
+ * Other missing pages get generic copy.
  */
 export default function RootNotFound() {
+  const pathname = usePathname() || ''
+  const isDemoRoute = pathname === '/demo' || pathname.startsWith('/demo/')
+
   return (
     <main
       style={{
@@ -19,7 +25,7 @@ export default function RootNotFound() {
       <section
         role="status"
         aria-live="polite"
-        data-testid="demo-page-not-found"
+        data-testid={isDemoRoute ? 'demo-page-not-found' : 'page-not-found'}
         style={{
           background: 'white',
           border: '1px solid rgba(94,82,64,0.2)',
@@ -33,38 +39,41 @@ export default function RootNotFound() {
           Page not found
         </h1>
         <p style={{ marginTop: 0, marginBottom: 18, color: '#627c71', fontSize: 14, lineHeight: 1.45 }}>
-          We couldn’t find that page. If you were looking for a demo matter, it may have been removed
-          or the link may be incorrect.
+          {isDemoRoute
+            ? 'We couldn’t find that page. If you were looking for a demo matter, it may have been removed or the link may be incorrect.'
+            : 'We couldn’t find that page. The link may be incorrect.'}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <Link
-            href="/demo/matters"
-            data-testid="demo-matters-recovery-link"
-            style={{
-              display: 'inline-flex',
-              background: '#208096',
-              color: 'white',
-              padding: '10px 16px',
-              borderRadius: 6,
-              fontWeight: 800,
-              fontSize: 14,
-              textDecoration: 'none',
-            }}
-          >
-            Back to matters
-          </Link>
+          {isDemoRoute ? (
+            <Link
+              href="/demo/matters"
+              data-testid="demo-matters-recovery-link"
+              style={{
+                display: 'inline-flex',
+                background: '#208096',
+                color: 'white',
+                padding: '10px 16px',
+                borderRadius: 6,
+                fontWeight: 800,
+                fontSize: 14,
+                textDecoration: 'none',
+              }}
+            >
+              Back to matters
+            </Link>
+          ) : null}
           <Link
             href="/"
             style={{
               display: 'inline-flex',
-              background: '#fff',
-              color: '#134252',
+              background: isDemoRoute ? '#fff' : '#208096',
+              color: isDemoRoute ? '#134252' : 'white',
               padding: '10px 16px',
               borderRadius: 6,
               fontWeight: 800,
               fontSize: 14,
               textDecoration: 'none',
-              border: '1px solid rgba(94,82,64,0.3)',
+              border: isDemoRoute ? '1px solid rgba(94,82,64,0.3)' : 'none',
             }}
           >
             Go home
