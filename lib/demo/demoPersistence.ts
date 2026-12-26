@@ -23,6 +23,10 @@ export const DEMO_CONDO_DILIGENCE_ACTIVITIES_STORAGE_KEY = 'lawintake-demo-condo
 export const DEMO_INTAKE_LEADS_STORAGE_KEY = 'lawintake-demo-intake-leads-v1'
 export const DEMO_CLIENTS_STORAGE_KEY = 'lawintake-demo-clients-v1'
 export const DEMO_CALENDAR_EVENTS_STORAGE_KEY = 'lawintake-demo-calendar-events-v1'
+export const DEMO_PORTAL_STATUS_APPROVALS_STORAGE_KEY = 'lawintake-demo-portal-status-approvals-v1'
+export const DEMO_AI_CONSENT_NOTICE_STORAGE_KEY = 'lawintake-demo-ai-consent-notice-v1'
+export const DEMO_AI_AUDIT_LOG_STORAGE_KEY = 'lawintake-demo-ai-audit-log-v1'
+export const DEMO_FINCEN_FIRM_SETTINGS_STORAGE_KEY = 'lawintake-demo-fincen-firm-settings-v1'
 
 /** All localStorage keys owned by the demo experience (not AI-dev inspector session keys). */
 export const DEMO_LOCAL_STORAGE_KEYS = [
@@ -37,6 +41,10 @@ export const DEMO_LOCAL_STORAGE_KEYS = [
   DEMO_INTAKE_LEADS_STORAGE_KEY,
   DEMO_CLIENTS_STORAGE_KEY,
   DEMO_CALENDAR_EVENTS_STORAGE_KEY,
+  DEMO_PORTAL_STATUS_APPROVALS_STORAGE_KEY,
+  DEMO_AI_CONSENT_NOTICE_STORAGE_KEY,
+  DEMO_AI_AUDIT_LOG_STORAGE_KEY,
+  DEMO_FINCEN_FIRM_SETTINGS_STORAGE_KEY,
 ] as const
 
 /** Intake leads were historically mirrored to sessionStorage under the same key string. */

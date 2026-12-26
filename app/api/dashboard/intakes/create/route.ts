@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { getServerSupabase } from '@/lib/serverSupabase'
 import { getCurrentUserServer } from '@/lib/server/current-user'
+import { intakeTokenExpiresAt } from '@/lib/intakeTokenExpiry'
 
 function sha256Hex(input: string) {
   return crypto.createHash('sha256').update(input).digest('hex')
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
         intake_data: {},
         portal_token_hash: portalTokenHash,
         portal_token_created_at: new Date().toISOString(),
+        expires_at: intakeTokenExpiresAt(),
       })
       .select('id')
       .single()

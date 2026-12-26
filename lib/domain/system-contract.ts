@@ -120,7 +120,7 @@ export const systemContract = {
     {
       id: 'multiple-status-concepts',
       summary:
-        'Several independent "status" concepts exist: `DemoMatter.status` (UI pipeline), task-derived status via `deriveMatterStatus` in `lib/demo-utils.ts`, optional milestone logs (`MatterMilestoneStatus`) for portal narrative, document/request statuses, condo diligence matter/doc statuses, FinCEN report/cert statuses.',
+        'Several independent "status" concepts exist: stored matter stage (`DemoMatter.status`, shared labels in `lib/demo/matterStatus.ts`), derived closing readiness (`buildMatterClosingReadiness`), task-derived status via `deriveMatterStatus` in `lib/demo-utils.ts`, client portal milestone labels, document/request statuses, condo diligence matter/doc statuses, FinCEN report/cert statuses.',
       mitigation:
         'Do not collapse these in the contract; name them by domain. Adapters map each to the closest canonical concept.',
     },
@@ -371,13 +371,8 @@ export const systemContract = {
         primaryTypes: ['`DemoTimelineEvent` on `DemoMatter.timeline` in `lib/demo/types.ts`'],
         storeAndPersistence: ['`addTimelineNote` in `lib/demo/store.tsx`'],
         helpers: ['`components/demo/DemoTimelineNotes.tsx` uses `DemoDataContext` → store'],
-        seed: [
-          '`MatterMilestoneStatus`, `MILESTONE_ORDER` / `MILESTONE_LABELS` in `lib/demo/demoData.ts`',
-          '`buildPortalMilestoneView` in `lib/demo/portalMilestones.ts` (live portal ladder from tasks/status)',
-          '`DEMO_MILESTONE_LOGS` in `lib/demo/demoData.ts` (deprecated static seed reference only)',
-        ],
-        notes:
-          'Portal milestones are derived from live matter tasks/status; not the same object as `timeline` notes. Static `DEMO_MILESTONE_LOGS` is retained for reference only.',
+        seed: ['`buildPortalMilestoneView` in `lib/demo/portalMilestones.ts` (portal milestone narrative)'],
+        notes: 'Portal milestones are derived from live matter, task, and document-request state; not the same object as `timeline` notes.',
       },
       live: {
         tablesOrRoutes: ['`audit_logs`', 'GDPR/export routes under `app/api/gdpr/*` and `app/api/external/export/audit-events`'],

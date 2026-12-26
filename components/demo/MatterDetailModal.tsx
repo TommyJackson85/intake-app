@@ -64,14 +64,24 @@ import { displayOrFallback, parseOtherPartyInfo } from '@/lib/demo/matterPartyDi
 import DemoFinCENTab from '@/components/demo/DemoFinCENTab'
 import PropertyTaxMatterOverviewPanel from '@/components/demo/PropertyTaxMatterOverviewPanel'
 import TransactionContextOverviewPanel from '@/components/demo/TransactionContextOverviewPanel'
+import DemoWireInstructionVerificationCard from '@/components/demo/DemoWireInstructionVerificationCard'
+import DemoSellerIdentityCheckCard from '@/components/demo/DemoSellerIdentityCheckCard'
+import DemoContractFormVersionCard from '@/components/demo/DemoContractFormVersionCard'
+import DemoPayoffMortgageRecordsCard from '@/components/demo/DemoPayoffMortgageRecordsCard'
+import { buildPortalMilestoneView } from '@/lib/demo/portalMilestones'
+import { matterStage, matterStageColor } from '@/lib/status'
 import PropertyTaxKeyDatesSection from '@/components/demo/PropertyTaxKeyDatesSection'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { buildFinCENBeneficialOwnershipReviewDashboard } from '@/lib/demo/fincenBeneficialOwnership'
 import { buildFinCENReportabilityReviewDashboard, FINCEN_SECTION_IDS } from '@/lib/demo/fincenReportability'
 import UploadDemoDocumentModal from '@/app/demo/_components/UploadDemoDocumentModal'
 import CondoDiligenceSummaryCompareModal from '@/app/demo/_components/CondoDiligenceSummaryCompareModal'
 import CreateCondoDiligenceSummaryReviewTaskModal from '@/app/demo/_components/CreateCondoDiligenceSummaryReviewTaskModal'
-import MatterViewFeedbackInvite from '@/app/demo/_components/MatterViewFeedbackInvite'
+import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
+import DemoPortalStatusReviewCard from '@/components/demo/DemoPortalStatusReviewCard'
+import { buildPortalStatusPayload } from '@/lib/demo/portalStatusMessage'
+import { buildIntakeSummaryPayloadFromMatter } from '@/lib/demo/ai'
 import {
   buildCondoDiligenceInternalReport,
   buildCondoDiligenceOperationalSummary,
@@ -198,11 +208,7 @@ type MatterDetailModalProps = {
 }
 
 function statusColor(status: DemoMatterStatus) {
-  if (status === 'Closed/Post-Closing') return '#2f855a'
-  if (status === 'Scheduled for Closing') return '#805ad5'
-  if (status === 'Cleared to Close') return '#208096'
-  if (status === 'Title Search') return '#975a16'
-  return '#627c71'
+  return matterStageColor(status)
 }
 
 function formatMoneyUSD(amount: number) {
@@ -347,6 +353,7 @@ const CONDO_FINDING_TEMPLATES: { id: string; label: string; text: string }[] = [
 ]
 
 export default function MatterDetailModal({ matter, open, onClose, onArchive, initialTab }: MatterDetailModalProps) {
+  const fincenFirmSettings = useDemoFincenFirmSettings()
   const {
     documents,
     documentRequests,
@@ -354,6 +361,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     condoDiligenceActivities,
     staff,
     matters,
+    archivedMatters,
     clients,
     intakeLeads,
     patchIntakeLead,
@@ -361,6 +369,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     addDemoDocumentRequest,
     addMatterReviewTask,
     updateMatterReviewTaskStatus,
+    updateMatterPropertyTaxKindStatus,
     getMatterById,
     getArchivedMatterById,
     ensureCondoDiligence,
@@ -425,7 +434,9 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   const condoEligible = Boolean(effectiveMatter && isCondoDiligenceEligible(effectiveMatter))
   const condoDiligence = matterId ? getCondoDiligence(matterId) : undefined
   const showCondoDiligenceTab = Boolean(condoDiligence) || condoEligible
-  const fincenRequired = Boolean(effectiveMatter && isFincenEligibleMatter(effectiveMatter))
+  const fincenRequired = Boolean(
+    fincenFirmSettings.workflowEnabled && effectiveMatter && isFincenEligibleMatter(effectiveMatter),
+  )
   const fincenCompletedFields = effectiveMatter?.fincen?.completedFields ?? 0
   const fincenPendingClient = effectiveMatter?.fincen?.certRequest?.status === 'pending_client'
 
@@ -461,14 +472,14 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   })
 
   const fincenReportabilityDashboard = useMemo(() => {
-    if (!effectiveMatter) return null
+    if (!fincenFirmSettings.workflowEnabled || !effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENReportabilityReviewDashboard(effectiveMatter)
-  }, [effectiveMatter])
+  }, [effectiveMatter, fincenFirmSettings.workflowEnabled])
 
   const fincenBeneficialOwnershipDashboard = useMemo(() => {
-    if (!effectiveMatter) return null
+    if (!fincenFirmSettings.workflowEnabled || !effectiveMatter || !isFincenEligibleMatter(effectiveMatter)) return null
     return buildFinCENBeneficialOwnershipReviewDashboard(effectiveMatter)
-  }, [effectiveMatter])
+  }, [effectiveMatter, fincenFirmSettings.workflowEnabled])
 
   const matterDocuments = useMemo(() => {
     if (!effectiveMatter) return []
@@ -726,6 +737,12 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     }
   }, [activeTab, showCondoDiligenceTab])
 
+  useEffect(() => {
+    if (activeTab === 'FinCEN / AML' && !fincenRequired) {
+      setActiveTab('Overview')
+    }
+  }, [activeTab, fincenRequired])
+
   const { panelRef: matterDialogPanelRef } = useAccessibleDialog({
     open,
     onClose,
@@ -744,15 +761,35 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     'Documents',
     ...(showCondoDiligenceTab ? (['Condo Diligence'] as const) : []),
     'Notes',
-    'FinCEN / AML',
+    ...(fincenRequired ? (['FinCEN / AML'] as const) : []),
   ]
+
+  const intakeSummaryPayload = useMemo(
+    () =>
+      effectiveMatter
+        ? buildIntakeSummaryPayloadFromMatter(
+            effectiveMatter,
+            matterDocumentRequests,
+            fincenFirmSettings.workflowEnabled,
+          )
+        : null,
+    [effectiveMatter, matterDocumentRequests, fincenFirmSettings.workflowEnabled],
+  )
+  const portalStatusPayload = useMemo(
+    () => (effectiveMatter ? buildPortalStatusPayload(effectiveMatter, matterDocumentRequests) : null),
+    [effectiveMatter, matterDocumentRequests],
+  )
 
   if (!open) return null
 
   if (!effectiveMatter) return null
 
-  const status = effectiveMatter.status
+  const status = matterStage(effectiveMatter.status)
   const statusHex = statusColor(status)
+  const portalProgress = buildPortalMilestoneView({
+    matter: effectiveMatter,
+    documentRequests: matterDocumentRequests,
+  }).currentLabel
   const otherParty = parseOtherPartyInfo(effectiveMatter.specialNotes)
 
   const keyDateItems: KeyDateItem[] = [
@@ -843,6 +880,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#134252', lineHeight: 1 }}>{effectiveMatter.file_id}</div>
             <span
+              data-testid="matter-detail-status"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -857,7 +895,13 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                 color: statusHex,
               }}
             >
-              {effectiveMatter.status}
+              {status}
+            </span>
+            <span
+              data-testid="matter-detail-portal-progress"
+              style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}
+            >
+              Client portal: {portalProgress}
             </span>
           </div>
 
@@ -1028,8 +1072,16 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
 
               <TransactionContextOverviewPanel
                 matter={effectiveMatter}
-                condoDiligence={condoDiligence}
+                documentRequests={matterDocumentRequests}
               />
+
+              <DemoSellerIdentityCheckCard matter={effectiveMatter} />
+
+              <DemoWireInstructionVerificationCard matter={effectiveMatter} />
+
+              <DemoContractFormVersionCard matter={effectiveMatter} />
+
+              <DemoPayoffMortgageRecordsCard matter={effectiveMatter} />
 
               {(showCondoDiligenceTab ||
                 fincenSummary ||
@@ -1202,6 +1254,9 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                   }}
                   onGoToDocuments={() => setActiveTab('Documents')}
                   onViewTrackedDates={() => setActiveTab('Key Dates')}
+                  onUpdateKindStatus={(kind, status) => {
+                    updateMatterPropertyTaxKindStatus(effectiveMatter.id, kind, status)
+                  }}
                 />
               ) : null}
 
@@ -1319,7 +1374,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                       padding: '8px 10px',
                     }}
                   >
-                    {fincenReportabilityDashboard.regulatoryNote}
+                    Firm FinCEN status date: {fincenFirmSettings.statusDate}. {fincenReportabilityDashboard.regulatoryNote}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -3288,6 +3343,16 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                   <div>{effectiveMatter.specialNotes}</div>
                 </div>
               )}
+
+              <DemoAiDraftCard feature="intakeSummary" payload={intakeSummaryPayload} enabled={open} />
+              <div style={{ marginTop: 12 }}>
+                <DemoPortalStatusReviewCard
+                  matterId={effectiveMatter.id}
+                  payload={portalStatusPayload}
+                  staffId={staff[0]?.id ?? ''}
+                  enabled={open}
+                />
+              </div>
             </div>
           )}
 
@@ -4058,7 +4123,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
           {activeTab === 'Condo Diligence' && showCondoDiligenceTab && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 12, color: '#627c71' }}>
-                Demo only — checklist and notes are metadata in this session (persisted locally for demo).
+                Demo only — checklist and notes stay in this browser (localStorage).
               </div>
               {!condoDiligence ? (
                 <div style={{ color: '#627c71' }}>Loading condo diligence…</div>
@@ -8105,13 +8170,14 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
             </div>
           )}
 
-          {activeTab === 'FinCEN / AML' && <DemoFinCENTab matter={effectiveMatter} />}
+          {activeTab === 'FinCEN / AML' && fincenRequired && <DemoFinCENTab matter={effectiveMatter} />}
 
           <DocumentPreviewModal
             previewDocument={
               previewDocumentId ? matterDocuments.find((d) => d.id === previewDocumentId) ?? null : null
             }
             matters={matters}
+            archivedMatters={archivedMatters}
             staff={staff}
             fulfilledRequest={
               previewDocumentId
@@ -8207,16 +8273,6 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
             >
               Close
             </button>
-          </div>
-
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 18,
-              borderTop: '1px solid rgba(94,82,64,0.18)',
-            }}
-          >
-            <MatterViewFeedbackInvite />
           </div>
         </div>
       </div>

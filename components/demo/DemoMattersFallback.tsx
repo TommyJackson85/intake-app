@@ -66,7 +66,13 @@ export default function DemoMattersFallback({ copy, secondaryAction }: DemoMatte
     <section
       role="status"
       aria-live="polite"
-      data-testid={copy.kind === 'not_found' ? 'demo-matters-not-found' : 'demo-matters-error'}
+      data-testid={
+        copy.kind === 'not_found'
+          ? 'demo-matters-not-found'
+          : copy.kind === 'archived'
+            ? 'demo-matters-archived'
+            : 'demo-matters-error'
+      }
       style={panelStyle}
     >
       <h1 style={titleStyle}>{copy.title}</h1>

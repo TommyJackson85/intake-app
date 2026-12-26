@@ -124,6 +124,7 @@ describe('demoPersistence', () => {
   it('validates clients and calendar event payloads for new persistence keys', () => {
     expect(DEMO_LOCAL_STORAGE_KEYS).toContain(DEMO_CLIENTS_STORAGE_KEY)
     expect(DEMO_LOCAL_STORAGE_KEYS).toContain(DEMO_CALENDAR_EVENTS_STORAGE_KEY)
+    expect(DEMO_LOCAL_STORAGE_KEYS).toContain('lawintake-demo-ai-audit-log-v1')
 
     const clientsRaw = serializeDemoPersistedData([
       { id: 'client-1', full_name: 'Ada' },

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { liveMatterStatusLabel } from '@/lib/status'
 
 type PortalHome = {
   client: { id: string; full_name: string; email: string; phone: string | null } | null
@@ -75,7 +76,7 @@ export default function PortalHomePage() {
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {m.expected_closing_date ? new Date(m.expected_closing_date).toLocaleDateString() : '—'}
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 900 }}>{m.status || 'open'}</td>
+                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 900 }}>{liveMatterStatusLabel(m.status)}</td>
                 </tr>
               ))}
             </tbody>

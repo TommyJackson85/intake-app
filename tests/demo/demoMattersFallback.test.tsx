@@ -5,13 +5,14 @@ import { cleanup, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import DemoMattersFallback from '@/components/demo/DemoMattersFallback'
 import {
+  buildDemoMatterArchivedCopy,
   buildDemoMatterNotFoundCopy,
   buildDemoMattersErrorCopy,
   sanitizeDemoMatterRefForDisplay,
   shouldNotFoundDemoMatterParam,
 } from '@/lib/demo/demoMattersFallback'
 import { findDemoMatterByDetailParam } from '@/lib/demo/demoMatterDetailRoutes'
-import DemoMatterByIdNotFound from '@/app/demo/matters/[id]/not-found'
+import DemoMatterByIdNotFound from '@/app/demo/(staff)/matters/[id]/not-found'
 
 afterEach(() => {
   cleanup()
@@ -29,6 +30,11 @@ describe('demoMattersFallback helpers', () => {
     expect(shouldNotFoundDemoMatterParam('FL-2026-001', findDemoMatterByDetailParam)).toBe(false)
   })
 
+  it('does not treat a browser-created file id as a seed miss by itself', () => {
+    expect(shouldNotFoundDemoMatterParam('FL-2026-010', findDemoMatterByDetailParam)).toBe(true)
+    expect(shouldNotFoundDemoMatterParam('FL-2026-010', () => ({ id: 'matter-created-010' }))).toBe(false)
+  })
+
   it('sanitizes unsafe refs out of user-facing copy', () => {
     expect(sanitizeDemoMatterRefForDisplay('FL-2026-001')).toBe('FL-2026-001')
     expect(sanitizeDemoMatterRefForDisplay('../../../etc/passwd')).toBeNull()
@@ -44,6 +50,14 @@ describe('demoMattersFallback helpers', () => {
     })
     expect(unsafe.description).not.toContain('secret-token')
     expect(unsafe.description).not.toContain('Error at')
+  })
+
+  it('labels an archived matter by file id', () => {
+    const copy = buildDemoMatterArchivedCopy({ fileId: 'FL-2026-001' })
+    expect(copy.title).toBe('Matter archived')
+    expect(copy.description).toContain('FL-2026-001')
+    expect(copy.description).not.toContain('matter-001')
+    expect(copy.recoveryHref).toBe('/demo/archive/matters')
   })
 
   it('builds non-technical error copy without digests or stacks', () => {

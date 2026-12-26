@@ -5,14 +5,16 @@
  * `/demo/matters/[id]` detail routes. Demo-only — no Supabase/DB coupling.
  */
 import type { DemoMatter } from '@/lib/demo/types'
+import { seedContractFormVersion } from '@/lib/demo/contractFormVersion'
 import { buildPropertyTaxDemoScenarioMatters } from '@/lib/demo/propertyTaxDemoScenarios'
+import { shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 
-/** Typed seed collection for demo matters (stable IDs and statuses). */
-export const DEMO_MATTERS: readonly DemoMatter[] = [
+/** Typed seed collection for demo matters (stable IDs and statuses). Dates shift relative to today. */
+const DEMO_MATTER_FIXTURES: readonly DemoMatter[] = [
   {
     id: 'matter-001',
     file_id: 'FL-2026-001',
-    status: 'Cleared to Close',
+    status: 'Title Search',
     deletedAt: null,
     matter_type: 'Financed Residential Purchase',
     portal_token: 'demo-portal-matter-001',
@@ -132,7 +134,7 @@ export const DEMO_MATTERS: readonly DemoMatter[] = [
       reportStatus: 'in_progress',
       completedFields: 108,
       reportingParty: {
-        firmName: 'Sunshine Title & Closings, P.A.',
+        firmName: 'Harbor Point Closings, P.A.',
         firmAddress: '1800 S Orange Ave, Suite 200, Orlando, FL 32806',
         firmEin: '59-3847201',
         filingAttorney: 'Katherine Ruiz, Esq.',
@@ -231,6 +233,7 @@ export const DEMO_MATTERS: readonly DemoMatter[] = [
     hoaFlag: false,
     referralSource: 'Agent referral — Carla Nguyen',
     specialNotes: 'Cash purchase by individual buyer — FinCEN threshold not met. Seller is a trust — require trustee certification and trust agreement',
+    sellerOccupancy: 'non_owner_occupied',
     key_dates: {
       effective_date: '2026-03-21',
       inspection_deadline: '2026-03-28',
@@ -298,6 +301,12 @@ export const DEMO_MATTERS: readonly DemoMatter[] = [
     hoaFlag: true,
     referralSource: 'Attorney referral',
     specialNotes: 'Foreign seller — FIRPTA withholding applies. Confirm TIN.',
+    payoffSentDate: '2026-03-20',
+    payoffSentByStaffId: 'staff-emma-kline',
+    payoffSentByInitial: 'EK',
+    mortgageRecordedDate: '2026-03-21',
+    mortgageRecordedByStaffId: 'staff-emma-kline',
+    mortgageRecordedByInitial: 'EK',
     key_dates: {
       effective_date: '2026-02-10',
       inspection_deadline: '2026-02-17',
@@ -319,6 +328,11 @@ export const DEMO_MATTERS: readonly DemoMatter[] = [
   },
   ...buildPropertyTaxDemoScenarioMatters(),
 ]
+
+export const DEMO_MATTERS: readonly DemoMatter[] = shiftDemoSeedDates(DEMO_MATTER_FIXTURES).map((matter) => ({
+  ...matter,
+  contractFormVersion: seedContractFormVersion(matter),
+}))
 
 /** Return the canonical demo matters collection. */
 export function getDemoMatters(): readonly DemoMatter[] {

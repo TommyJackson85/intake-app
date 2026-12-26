@@ -17,7 +17,9 @@ import {
   propertyTaxIssueForIntakeSnapshot,
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
-import NewIntakeFormFeedbackInvite from '@/app/demo/_components/NewIntakeFormFeedbackInvite'
+import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
+import { buildIntakeSummaryPayloadFromIntakeForm } from '@/lib/demo/ai'
+import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 
 type Props = {
   isOpen: boolean
@@ -180,6 +182,7 @@ function newIntakeToken(): string {
 
 export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCreateDemo, mode = 'demo' }: Props) {
   const { registerIntakeLead } = useDemoStore()
+  const fincenFirmSettings = useDemoFincenFirmSettings()
   const [phase, setPhase] = useState<'editing' | 'generated'>('editing')
   const [lastDelivery, setLastDelivery] = useState<DemoIntakeDemoDelivery | null>(null)
   const [generated, setGenerated] = useState<PreviewData | null>(null)
@@ -258,6 +261,26 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
     [values, nextFileId, emailSubject, emailBody, emailRecipientName, emailRecipientEmail, linkToken, origin]
   )
   const preview = phase === 'generated' && generated ? generated : live
+  const intakeSummaryPayload = useMemo(
+    () =>
+      buildIntakeSummaryPayloadFromIntakeForm({
+        clientName: values.clientName,
+        clientEmail: values.clientEmail,
+        clientPhone: values.clientPhone,
+        transactionRole: values.transactionRole,
+        transactionRoleOther: values.transactionRoleOther,
+        buyerType: values.buyerType,
+        matterType: values.matterType,
+        propertyAddress: values.propertyAddress,
+        propertyType: values.propertyType,
+        county: values.county,
+        targetClosingDate: values.targetClosingDate,
+        notes: values.notes,
+        propertyTaxEnabled: values.propertyTaxIssue.enabled,
+        fincenWorkflowEnabled: fincenFirmSettings.workflowEnabled,
+      }),
+    [values, fincenFirmSettings.workflowEnabled],
+  )
   const condoDiligenceMayApply = useMemo(
     () =>
       isCondoDiligenceEligible({
@@ -823,6 +846,8 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                   </button>
                 </div>
               </section>
+
+              <DemoAiDraftCard feature="intakeSummary" payload={intakeSummaryPayload} enabled={isOpen} />
             </div>
           </div>
 
@@ -934,16 +959,6 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
               )}
             </div>
           )}
-
-          <div
-            style={{
-              marginTop: 20,
-              paddingTop: 18,
-              borderTop: '1px solid rgba(94,82,64,0.18)',
-            }}
-          >
-            <NewIntakeFormFeedbackInvite />
-          </div>
         </div>
       </div>
     </div>

@@ -15,7 +15,6 @@ import {
   transactionContextForIntakeSnapshot,
 } from '@/lib/demo/transactionContext'
 import TransactionContextIntakeSection from '@/app/demo/_components/TransactionContextIntakeSection'
-import CreateMatterFormFeedbackInvite from '@/app/demo/_components/CreateMatterFormFeedbackInvite'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
 
 export function getNextDemoFileId(existingFileIds: string[]) {
@@ -386,7 +385,7 @@ export default function NewMatterModal({
           <div>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#134252', marginBottom: '2px' }}>Create matter</div>
             <div style={{ color: '#627c71', fontSize: '13px' }}>
-              Demo only — creates a local in-memory matter record.
+              Demo only — creates a matter in this browser (localStorage).
               {initialValues ? ' — fields prefilled from intake (edit as needed).' : ''}
             </div>
           </div>
@@ -888,17 +887,6 @@ export default function NewMatterModal({
           >
             {saving ? 'Saving…' : 'Create Matter (Demo)'}
           </button>
-        </div>
-
-        <div
-          style={{
-            marginTop: 0,
-            padding: '16px 20px 18px',
-            borderTop: '1px solid rgba(94,82,64,0.18)',
-            background: '#fcfcf9',
-          }}
-        >
-          <CreateMatterFormFeedbackInvite />
         </div>
       </div>
       </div>

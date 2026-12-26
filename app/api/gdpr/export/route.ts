@@ -2,42 +2,35 @@
  * GET /api/gdpr/export
  * GDPR Data Export - Download all firm data as JSON
  *
- * Satisfies GDPR Article 15 (right to access)
- * Copy this entire file to: app/api/gdpr/export/route.ts
+ * Uses the Supabase session and the signed-in profile firm_id.
  */
 
 import { NextRequest } from 'next/server';
-import { createSupabaseServerClientStrict } from '@/lib/serverClientStrict';
-import { getFirmId, getUserId, getClientIp } from '@/lib/session';
+import { getServerSupabase } from '@/lib/serverSupabase';
+import { getCurrentUserServer } from '@/lib/server/current-user';
 import { logGDPRExport } from '@/lib/auditLog';
 import {
   unauthorizedResponse,
   serverErrorResponse,
   jsonResponse,
+  badRequestResponse,
 } from '@/lib/apiResponse';
 import { GDPRExportData } from '@/types/database';
 
-/**
- * GET /api/gdpr/export
- * Export all firm data for GDPR compliance
- * Returns JSON file with all tables filtered by firm_id
- */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
-    const firmId = await getFirmId();      // Promise<string | null> → string | null
-    const userId = await getUserId();      // Promise<string | null> → string | null
-    const ip = getClientIp(request);
-
-    if (!firmId) {
+    const current = await getCurrentUserServer();
+    if (!current) {
       return unauthorizedResponse();
     }
+    if (!current.profile.firm_id) {
+      return badRequestResponse('Firm required');
+    }
 
-    // At this point firmId is guaranteed non-null, so normalise for logging
-    const firmIdForLog: string = firmId;
-    const userIdForLog: string = userId ?? 'unknown'; // ✅ Always a string
+    const firmId = current.profile.firm_id;
+    const userId = current.profile.id;
 
-
-    // Fetch all tables for this firm in parallel
+    const supabase = await getServerSupabase();
     const [
       clientsRes,
       mattersRes,
@@ -45,29 +38,13 @@ export async function GET(request: NextRequest) {
       auditEventsRes,
       leadsRes,
     ] = await Promise.all([
-      createSupabaseServerClientStrict()
-        .from('clients')
-        .select('*')
-        .eq('firm_id', firmId),
-      createSupabaseServerClientStrict()
-        .from('matters')
-        .select('*')
-        .eq('firm_id', firmId),
-      createSupabaseServerClientStrict()
-        .from('aml_checks')
-        .select('*')
-        .eq('firm_id', firmId),
-      createSupabaseServerClientStrict()
-        .from('audit_logs')
-        .select('*')
-        .eq('firm_id', firmId),
-      createSupabaseServerClientStrict()
-        .from('marketing_leads')
-        .select('*')
-        .eq('firm_id', firmId),
+      supabase.from('clients').select('*').eq('firm_id', firmId),
+      supabase.from('matters').select('*').eq('firm_id', firmId),
+      supabase.from('aml_checks').select('*').eq('firm_id', firmId),
+      supabase.from('audit_logs').select('*').eq('firm_id', firmId),
+      supabase.from('marketing_leads').select('*').eq('firm_id', firmId),
     ]);
 
-    // Check for errors
     if (
       clientsRes.error ||
       mattersRes.error ||
@@ -85,8 +62,8 @@ export async function GET(request: NextRequest) {
       return serverErrorResponse(error);
     }
 
-    // Package all data
-    const exportData: GDPRExportData = {
+    // Live table rows do not match the handwritten GDPR export types.
+    const exportData = {
       exported_at: new Date().toISOString(),
       firm_id: firmId,
       clients: clientsRes.data || [],
@@ -94,13 +71,10 @@ export async function GET(request: NextRequest) {
       aml_checks: amlChecksRes.data || [],
       audit_events: auditEventsRes.data || [],
       marketing_leads: leadsRes.data || [],
-    };
+    } as unknown as GDPRExportData;
 
-    // Audit log: GDPR export
-    await logGDPRExport(firmIdForLog, userIdForLog, 'json'); // ✅ Correct - 'json' matches the type
+    await logGDPRExport(firmId, userId, 'json');
 
-
-    // Return as downloadable JSON
     return jsonResponse(exportData);
   } catch (err: any) {
     console.error('[GDPR Export] Exception:', err);

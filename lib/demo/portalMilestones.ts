@@ -1,147 +1,213 @@
 /**
- * Client-portal milestone progress derived from live matter tasks / status.
- * Replaces static DEMO_MILESTONE_LOGS for portal UI so staff task updates move the narrative.
+ * Client-portal milestone progress derived from live matter, task, and document-request state.
+ * Replaces the static DEMO_MILESTONE_LOGS narrative on the portal so staff checklist
+ * and request updates move the client timeline. AML steps are omitted from the client view.
  */
-import { MILESTONE_LABELS, MILESTONE_ORDER } from '@/lib/demo/demoData'
-import type { DemoMatter, DemoMilestoneLog, DemoTask, MatterMilestoneStatus } from '@/lib/demo/types'
+import { isActiveClientDocumentRequest } from '@/lib/demo/staffCancelClientDocumentRequest'
+import { MATTER_PROGRESS_LABELS, matterStage, type MatterStage } from '@/lib/status'
+import type { DemoDocumentRequest, DemoMatter, DemoTask } from '@/lib/demo/types'
 
-export { MILESTONE_LABELS, MILESTONE_ORDER }
+export type PortalMilestoneId =
+  | 'instruction_received'
+  | 'title_search_started'
+  | 'title_search_complete'
+  | 'contracts_received'
+  | 'closing_date_set'
+  | 'contracts_signed'
+  | 'closed'
+
+export type PortalMilestoneStep = {
+  id: PortalMilestoneId
+  label: string
+  completed: boolean
+  note?: string
+  at?: string
+}
 
 export type PortalMilestoneView = {
-  logs: DemoMilestoneLog[]
-  completedStatuses: Set<MatterMilestoneStatus>
-  nextStatus: MatterMilestoneStatus | null
+  steps: PortalMilestoneStep[]
+  history: PortalMilestoneStep[]
+  nextId: PortalMilestoneId | null
   currentLabel: string
+  openDocumentRequestCount: number
+  waitingOnDocuments: boolean
+}
+
+export const PORTAL_MILESTONE_LABELS: Record<PortalMilestoneId, string> = MATTER_PROGRESS_LABELS
+
+const PIPELINE_ORDER: PortalMilestoneId[] = [
+  'instruction_received',
+  'title_search_started',
+  'title_search_complete',
+  'contracts_received',
+  'closing_date_set',
+  'contracts_signed',
+  'closed',
+]
+
+const STAGE_RANK: Record<MatterStage, number> = {
+  Intake: 0,
+  'Title Search': 1,
+  'Cleared to Close': 2,
+  'Scheduled for Closing': 3,
+  'Closed/Post-Closing': 4,
 }
 
 function activeTasks(matter: DemoMatter): DemoTask[] {
-  return (matter.tasks || []).filter((t) => t != null && !t.deletedAt)
+  return (matter.tasks || []).filter((task) => task != null && !task.deletedAt)
 }
 
 function findTask(tasks: DemoTask[], pattern: RegExp): DemoTask | undefined {
-  return tasks.find((t) => pattern.test(t.title || ''))
+  return tasks.find((task) => pattern.test(task.title || ''))
 }
 
-function isCompleted(task: DemoTask | undefined): boolean {
+function taskStarted(task: DemoTask | undefined): boolean {
+  return task?.status === 'in_progress' || task?.status === 'completed'
+}
+
+function taskCompleted(task: DemoTask | undefined): boolean {
   return task?.status === 'completed'
 }
 
-function isStarted(task: DemoTask | undefined): boolean {
-  return task?.status === 'in_progress' || isCompleted(task)
+function stageRank(status: string): number {
+  return STAGE_RANK[matterStage(status)] ?? 0
 }
 
-function statusLooksClosed(status: string): boolean {
-  return /closed/i.test(status || '')
+function closingDate(matter: DemoMatter): string {
+  return (matter.key_dates?.closing_date || '').trim()
 }
 
-function statusLooksNearClosing(status: string): boolean {
-  return /cleared to close|scheduled for closing|closed/i.test(status || '')
+function matterRequests(
+  matterId: string,
+  documentRequests: readonly DemoDocumentRequest[],
+): DemoDocumentRequest[] {
+  return documentRequests.filter(
+    (request) => request.matter_id === matterId && isActiveClientDocumentRequest(request),
+  )
 }
 
-/**
- * Evaluate which milestones are complete from live matter state.
- * Earlier milestones are forced complete when a later one is (coherent portal ladder).
- */
-export function deriveCompletedPortalMilestones(matter: DemoMatter): MatterMilestoneStatus[] {
-  const tasks = activeTasks(matter)
-  const receiveContract = findTask(tasks, /receive executed contract/i)
-  const openFile = findTask(tasks, /open file/i)
-  const titleSearch = findTask(tasks, /order title search|title search/i)
-  const closingPackage = findTask(tasks, /closing disclosure|alta|closing package/i)
-  const scheduleSigning = findTask(tasks, /schedule signing|signing/i)
-
-  const closingDate = (matter.key_dates?.closing_date || '').trim()
-  const hasTimeline = (matter.timeline || []).some((e) => e && !e.deletedAt)
-  const matterStatus = matter.status || ''
-
-  const flags: Record<MatterMilestoneStatus, boolean> = {
-    instruction_received:
-      isCompleted(receiveContract) || isCompleted(openFile) || hasTimeline || tasks.length > 0,
-    aml_checks_started: isStarted(openFile) || isCompleted(receiveContract),
-    aml_checks_complete: isCompleted(openFile) || isCompleted(titleSearch),
-    title_search_started: isStarted(titleSearch),
-    title_search_complete: isCompleted(titleSearch),
-    contracts_received: isStarted(closingPackage) || isCompleted(closingPackage),
-    contracts_signed: isCompleted(scheduleSigning) || statusLooksNearClosing(matterStatus),
-    closing_date_set: Boolean(closingDate) && statusLooksNearClosing(matterStatus),
-    closed: statusLooksClosed(matterStatus),
+function dateOnlyAt(value: string | undefined): string | undefined {
+  const trimmed = (value || '').trim()
+  if (!trimmed) return undefined
+  if (trimmed.includes('T') || trimmed.includes(' ')) {
+    return trimmed.includes('T') ? trimmed : trimmed.replace(' ', 'T')
   }
-
-  // Cascade forward: if a later milestone is true, mark all earlier ones complete.
-  let seenLater = false
-  for (let i = MILESTONE_ORDER.length - 1; i >= 0; i -= 1) {
-    const key = MILESTONE_ORDER[i]!
-    if (flags[key]) seenLater = true
-    else if (seenLater) flags[key] = true
-  }
-
-  // closing_date_set once contracts_signed and a closing date exists
-  if (flags.contracts_signed && closingDate) flags.closing_date_set = true
-
-  return MILESTONE_ORDER.filter((status) => flags[status])
+  return `${trimmed}T12:00:00`
 }
 
-function noteForMilestone(matter: DemoMatter, status: MatterMilestoneStatus): string | undefined {
-  const tasks = activeTasks(matter)
-  switch (status) {
+function formatPortalDate(value: string): string {
+  const parsed = new Date(value.includes('T') ? value : `${value}T12:00:00`)
+  if (Number.isNaN(parsed.getTime())) return value
+  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function noteFor(id: PortalMilestoneId, matter: DemoMatter): string | undefined {
+  switch (id) {
     case 'instruction_received':
-      return findTask(tasks, /receive executed contract/i)?.title || 'File opened in demo workspace.'
-    case 'aml_checks_started':
-      return 'Intake / welcome steps underway.'
-    case 'aml_checks_complete':
-      return 'Early file-opening checklist completed.'
+      return 'Your file is open.'
     case 'title_search_started':
-      return findTask(tasks, /title search/i)?.title
+      return 'Title search is underway.'
     case 'title_search_complete':
-      return 'Title search marked complete on the matter checklist.'
+      return 'Title search is complete.'
     case 'contracts_received':
-      return findTask(tasks, /closing disclosure|alta/i)?.title || 'Closing package in progress.'
+      return 'Closing documents are being prepared.'
     case 'contracts_signed':
-      return findTask(tasks, /schedule signing/i)?.title || matter.status
-    case 'closing_date_set':
-      return matter.key_dates?.closing_date
-        ? `Closing date ${matter.key_dates.closing_date}.`
-        : undefined
+      return 'Signing is scheduled or complete.'
+    case 'closing_date_set': {
+      const date = closingDate(matter)
+      return date ? `Closing date confirmed for ${formatPortalDate(date)}.` : 'Closing date confirmed.'
+    }
     case 'closed':
-      return matter.status
+      return 'This transaction is closed.'
     default:
       return undefined
   }
 }
 
-function loggedAtForMilestone(matter: DemoMatter, status: MatterMilestoneStatus): string {
-  const timeline = (matter.timeline || []).filter((e) => e && !e.deletedAt)
-  if (timeline.length > 0) {
-    const sorted = [...timeline].sort((a, b) => a.at.localeCompare(b.at))
-    const idx = Math.min(
-      MILESTONE_ORDER.indexOf(status),
-      Math.max(0, sorted.length - 1),
-    )
-    const at = sorted[idx]?.at?.trim()
-    if (at) {
-      // Timeline uses "YYYY-MM-DD HH:mm" — normalize to ISO-ish for Date parsing.
-      return at.includes('T') ? at : at.replace(' ', 'T')
-    }
+function atFor(id: PortalMilestoneId, matter: DemoMatter): string | undefined {
+  if (id === 'instruction_received') {
+    const opened = dateOnlyAt(matter.fileOpenedDate)
+    if (opened) return opened
+    const firstEvent = (matter.timeline || []).find((event) => event && !event.deletedAt)
+    return dateOnlyAt(firstEvent?.at)
   }
-  const closing = matter.key_dates?.closing_date?.trim()
-  if (closing) return `${closing}T12:00:00.000Z`
-  return matter.fileOpenedDate ? `${matter.fileOpenedDate}T12:00:00.000Z` : new Date().toISOString()
+  if (id === 'closing_date_set' || id === 'closed') {
+    return dateOnlyAt(closingDate(matter))
+  }
+  return undefined
 }
 
-/** Build portal timeline rows from live matter tasks/status (not static seed logs). */
-export function buildPortalMilestoneView(matter: DemoMatter): PortalMilestoneView {
-  const completed = deriveCompletedPortalMilestones(matter)
-  const completedStatuses = new Set(completed)
-  const logs: DemoMilestoneLog[] = completed.map((status) => ({
-    id: `ml-live-${matter.id}-${status}`,
-    matter_id: matter.id,
-    status,
-    label: MILESTONE_LABELS[status],
-    logged_at: loggedAtForMilestone(matter, status),
-    note: noteForMilestone(matter, status),
+/**
+ * Build the client-safe portal progress view from live matter and request state.
+ */
+export function buildPortalMilestoneView(input: {
+  matter: DemoMatter
+  documentRequests: readonly DemoDocumentRequest[]
+}): PortalMilestoneView {
+  const { matter } = input
+  const tasks = activeTasks(matter)
+  const rank = stageRank(matter.status)
+  const date = closingDate(matter)
+  const requests = matterRequests(matter.id, input.documentRequests)
+  const openDocumentRequestCount = requests.filter((request) => request.status === 'open').length
+  const waitingOnDocuments = openDocumentRequestCount > 0
+
+  const titleSearch = findTask(tasks, /title search/i)
+  const closingPackage = findTask(tasks, /closing disclosure|alta|closing package/i)
+  const scheduleSigning = findTask(tasks, /schedule signing/i)
+  const receiveContract = findTask(tasks, /receive executed contract|executed contract/i)
+  const openFile = findTask(tasks, /open file|open intake|welcome/i)
+  const hasTimeline = (matter.timeline || []).some((event) => event && !event.deletedAt)
+
+  const titleSearchComplete = taskCompleted(titleSearch) || rank >= 2
+  const contractsReceived = taskStarted(closingPackage) || rank >= 2
+  const flags: Record<PortalMilestoneId, boolean> = {
+    instruction_received:
+      taskCompleted(receiveContract) ||
+      taskCompleted(openFile) ||
+      Boolean((matter.fileOpenedDate || '').trim()) ||
+      hasTimeline ||
+      tasks.length > 0,
+    title_search_started: taskStarted(titleSearch) || rank >= 1,
+    title_search_complete: titleSearchComplete,
+    contracts_received: contractsReceived,
+    // A confirmed closing date stays visible from live task state.
+    // Closing readiness is a separate staff result and is not a portal label.
+    closing_date_set: Boolean(date) && (contractsReceived || rank >= 2),
+    contracts_signed: taskCompleted(scheduleSigning) || rank >= 3,
+    closed: rank >= 4,
+  }
+
+  // A completed later task still implies the earlier title-search steps.
+  if (flags.title_search_complete) flags.title_search_started = true
+  if (flags.contracts_signed) flags.closing_date_set = flags.closing_date_set || Boolean(date)
+  if (flags.closed) {
+    flags.instruction_received = true
+    flags.title_search_started = true
+    flags.title_search_complete = true
+    flags.contracts_received = true
+    flags.contracts_signed = true
+    if (date) flags.closing_date_set = true
+  }
+
+  const steps: PortalMilestoneStep[] = PIPELINE_ORDER.map((id) => ({
+    id,
+    label: PORTAL_MILESTONE_LABELS[id],
+    completed: flags[id],
+    note: flags[id] ? noteFor(id, matter) : undefined,
+    at: flags[id] ? atFor(id, matter) : undefined,
   }))
-  const nextStatus = MILESTONE_ORDER.find((s) => !completedStatuses.has(s)) ?? null
-  const lastCompleted = [...MILESTONE_ORDER].reverse().find((s) => completedStatuses.has(s))
-  const currentLabel = lastCompleted ? MILESTONE_LABELS[lastCompleted] : 'Pending'
-  return { logs, completedStatuses, nextStatus, currentLabel }
+
+  const nextId = steps.find((step) => !step.completed)?.id ?? null
+  const lastCompleted = [...steps].reverse().find((step) => step.completed)
+  const currentLabel = lastCompleted ? lastCompleted.label : 'Pending'
+
+  return {
+    steps,
+    history: steps.filter((step) => step.completed).slice().reverse(),
+    nextId,
+    currentLabel,
+    openDocumentRequestCount,
+    waitingOnDocuments,
+  }
 }

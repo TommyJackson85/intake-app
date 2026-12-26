@@ -16,10 +16,12 @@ function RegisterFirmContent() {
   const [demoError, setDemoError] = useState('')
 
   const isDemoFirm = Boolean((firm as { is_demo_firm?: boolean } | null)?.is_demo_firm)
-  if (!authLoading && profile?.firm_id && !isDemoFirm) {
+  const shouldRedirectToDashboard = !authLoading && Boolean(profile?.firm_id) && !isDemoFirm
+
+  useEffect(() => {
+    if (!shouldRedirectToDashboard) return
     router.replace('/dashboard')
-    return null
-  }
+  }, [router, shouldRedirectToDashboard])
 
   // If user landed here with demo firm still linked (e.g. direct URL or back), leave demo first
   // so layout shows "no firm" state (no demo nav links/banner).
@@ -39,6 +41,10 @@ function RegisterFirmContent() {
       window.history.replaceState({}, '', '/dashboard/register-firm')
     }
   }, [searchParams])
+
+  if (shouldRedirectToDashboard) {
+    return null
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -155,8 +161,9 @@ function RegisterFirmContent() {
         >
           Explore demo
         </Link>
-        <p style={{ fontSize: '12px', color: '#999', marginTop: '8px', marginBottom: 0 }}>
-          In-memory demo data only. It resets on full page refresh.
+        <p data-testid="register-firm-demo-persistence-copy" style={{ fontSize: '12px', color: '#999', marginTop: '8px', marginBottom: 0 }}>
+          Demo edits stay in this browser (localStorage) after refresh. Use Reset demo data to restore the original
+          fixtures.
         </p>
       </div>
 

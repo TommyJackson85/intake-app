@@ -16,6 +16,8 @@
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/zap-reports/
+/ci-reports/
 
 # next.js
 /.next/
