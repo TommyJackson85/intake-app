@@ -84,21 +84,17 @@ describe('contract form version', () => {
   })
 
   it('does not change cleared-to-close readiness when the form version is missing', () => {
-    const matter = {
+    const seed = getDemoMatterById('matter-001')
+    if (!seed) throw new Error('fixture matter-001 missing')
+    const matter: DemoMatter = {
+      ...seed,
       status: 'Scheduled for Closing',
       tasks: completedTasks(),
-      key_dates: { closing_date: '2026-12-23' },
+      key_dates: { ...seed.key_dates, closing_date: '2026-12-23' },
       wireInstructionPhoneVerifiedAt: '2026-12-22T15:00:00.000Z',
       wireInstructionPhoneVerifiedByStaffId: 'staff-katherine-ruiz',
-    } as Pick<
-      DemoMatter,
-      | 'status'
-      | 'tasks'
-      | 'key_dates'
-      | 'wireInstructionPhoneVerifiedAt'
-      | 'wireInstructionPhoneVerifiedByStaffId'
-      | 'contractFormVersion'
-    >
+      contractFormVersion: undefined,
+    }
     expect(buildMatterClosingReadiness(matter).label).toBe('Cleared to close')
   })
 })
