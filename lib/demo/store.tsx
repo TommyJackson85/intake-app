@@ -9,6 +9,17 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
+import { localYmd, refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
+import { mergeStoredIntakeLeadsWithSeed } from '@/lib/demo/demoIntakeFlow'
+import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
+import {
+  defaultContractFormVersionForNewMatter,
+  isContractFormVersion,
+} from '@/lib/demo/contractFormVersion'
+import { isRecordDate, staffInitials } from '@/lib/demo/payoffMortgageRecords'
+import { notifyDemoFincenFirmSettingsChanged } from '@/lib/demo/demoFincenFirmSettings'
+import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
+import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
   DemoFinCEN,
   DemoFinCENCertRequest,
@@ -37,7 +48,7 @@ import type {
   DemoCondoDiligenceActivity,
   DemoPostClosingUndertakingsReview,
 } from '@/lib/demo/types'
-import { deriveMatterStatus } from '@/lib/demo-utils'
+import { matterStage } from '@/lib/status'
 import { findExistingDemoClient } from '@/lib/demo/demoIntakeFlow'
 import {
   appendDemoDocumentIfValid,
@@ -48,7 +59,6 @@ import {
   appendDemoDocumentRequestIfValid,
   mergeStoredDocumentRequestsWithSeed,
   withCoercedDocumentRequestStatus,
-  acknowledgeClientUploadReceipt,
   type AddDemoDocumentRequestInput,
 } from '@/lib/demo/demoDocumentRequest'
 import {
@@ -115,7 +125,11 @@ import {
   buildCondoDiligenceActivityForTaskCreated,
   parseStoredDemoCondoDiligenceActivities,
 } from '@/lib/demo/demoCondoDiligenceActivity'
+import { notifyDemoAiConsentNoticeChanged } from '@/lib/demo/demoAiConsentNotice'
+import { notifyDemoAiAuditLogChanged } from '@/lib/demo/demoAiAuditLog'
 import {
+  DEMO_CALENDAR_EVENTS_STORAGE_KEY,
+  DEMO_CLIENTS_STORAGE_KEY,
   DEMO_CONDO_DILIGENCE_ACTIVITIES_STORAGE_KEY,
   DEMO_CONDO_DILIGENCE_STORAGE_KEY,
   DEMO_DOCUMENT_REQUESTS_STORAGE_KEY,
@@ -131,6 +145,8 @@ import {
   safeSessionStorageGet,
   safeSessionStorageSet,
   serializeDemoPersistedData,
+  validateDemoCalendarEventsStoredArray,
+  validateDemoClientsStoredArray,
   validateDemoMattersStoredArray,
   validateFinCENCertRequestsArray,
   validateIdArray,
@@ -138,6 +154,14 @@ import {
   validateObjectMap,
   writeDemoPersistedData,
 } from '@/lib/demo/demoPersistence'
+import {
+  buildCalendarEventsForNewMatter,
+  mergeStoredCalendarEventsWithSeed,
+  mergeStoredClientsWithSeed,
+  reconcileDemoCalendarEventsWithMatters,
+  reconcileDemoClientsWithMatters,
+  reconcileIntakeLeadsLinkedClients,
+} from '@/lib/demo/demoClientsCalendar'
 
 type DemoContextType = {
   demoFirm: DemoSeedData['demoFirm']
@@ -157,6 +181,12 @@ type DemoContextType = {
   getMatterById: (matterId: string) => DemoMatter | undefined
   getArchivedMatterById: (matterId: string) => DemoMatter | undefined
   updateMatterStatus: (matterId: string, status: DemoMatter['status']) => void
+  recordWireInstructionPhoneVerification: (matterId: string, staffId: string) => void
+  setSellerOccupancy: (matterId: string, occupancy: DemoMatter['sellerOccupancy']) => void
+  recordSellerIdentityCheck: (matterId: string, staffId: string) => void
+  recordPayoffSent: (matterId: string, staffId: string, date: string) => void
+  recordMortgageRecorded: (matterId: string, staffId: string, date: string) => void
+  setContractFormVersion: (matterId: string, version: DemoMatter['contractFormVersion']) => void
   toggleTaskComplete: (matterId: string, taskId: string) => void
   updateTaskStatus: (matterId: string, taskId: string, status: DemoTaskStatus) => void
   addTimelineNote: (matterId: string, note: string) => void
@@ -275,6 +305,8 @@ type CreateDemoMatterInput = {
   special_notes?: string
   /** Optional Florida property-tax / tax-deed facts from intake. */
   propertyTaxIssue?: DemoMatter['propertyTaxIssue']
+  /** Optional operational triage classification from intake. */
+  transactionContext?: DemoMatter['transactionContext']
   onCreated?: (r: { matterId: string; fileId: string }) => void
 }
 
@@ -306,6 +338,14 @@ function persistDemoMatterReviewTasks(tasks: DemoMatterReviewTask[]) {
 
 function persistDemoCondoDiligenceActivities(activities: DemoCondoDiligenceActivity[]) {
   writeDemoPersistedData(DEMO_CONDO_DILIGENCE_ACTIVITIES_STORAGE_KEY, activities)
+}
+
+function persistDemoClients(clients: DemoClient[]) {
+  writeDemoPersistedData(DEMO_CLIENTS_STORAGE_KEY, clients)
+}
+
+function persistDemoCalendarEvents(events: DemoCalendarEvent[]) {
+  writeDemoPersistedData(DEMO_CALENDAR_EVENTS_STORAGE_KEY, events)
 }
 
 function isDemoCondoDiligenceDocStatus(s: unknown): s is DemoCondoDiligenceDocStatus {
@@ -405,7 +445,23 @@ export function readDemoMattersFromStorage(): DemoMatter[] {
   const raw = safeLocalStorageGet(DEMO_MATTERS_STORAGE_KEY)
   const rows = readDemoPersistedData(raw, validateDemoMattersStoredArray)
   if (!rows) return []
-  return rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
+  return (rows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]).map((matter) =>
+    refreshLegacyDemoFirmName(
+      refreshStaleSeedDates(
+        matter,
+        DEMO_MATTERS.find((seed) => seed.id === matter.id),
+      ),
+    ),
+  )
+}
+
+function hydrateDemoIntakeLeads(stored: DemoIntakeLead[], seed: DemoIntakeLead[]): DemoIntakeLead[] {
+  return mergeStoredIntakeLeadsWithSeed(stored, seed).map((lead) =>
+    refreshStaleSeedDates(
+      lead,
+      seed.find((row) => row.id === lead.id),
+    ),
+  )
 }
 
 /** Stored rows win on id collision so FinCEN updates persist; seed fills any missing ids. */
@@ -596,7 +652,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!rawLocal && rawSession) {
         writeDemoPersistedData(DEMO_INTAKE_LEADS_STORAGE_KEY, parsed)
       }
-      setState((prev) => ({ ...prev, intakeLeads: parsed as unknown as DemoIntakeLead[] }))
+      const merged = hydrateDemoIntakeLeads(
+        parsed as unknown as DemoIntakeLead[],
+        demoSeedData.intakeLeads,
+      )
+      persistIntakeLeads(merged)
+      setState((prev) => ({
+        ...prev,
+        intakeLeads: merged,
+      }))
     } catch {
       /* ignore — keep seed */
     }
@@ -607,13 +671,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== DEMO_INTAKE_LEADS_STORAGE_KEY || !e.newValue) return
       const parsed = readDemoPersistedData(e.newValue, validateIntakeLeadsArray)
       if (!parsed) return
-      setState((prev) => ({ ...prev, intakeLeads: parsed as unknown as DemoIntakeLead[] }))
+      setState((prev) => ({
+        ...prev,
+        intakeLeads: hydrateDemoIntakeLeads(parsed as unknown as DemoIntakeLead[], demoSeedData.intakeLeads),
+      }))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  /** Hydrate matters + FinCEN cert requests + documents + document requests from localStorage (same session / after refresh / new tab). */
+  /** Hydrate persisted demo slices from localStorage (same session / after refresh / new tab). */
   useEffect(() => {
     try {
       const rawMatters = safeLocalStorageGet(DEMO_MATTERS_STORAGE_KEY)
@@ -624,6 +691,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const rawPostClosingUndertakings = safeLocalStorageGet(DEMO_POST_CLOSING_UNDERTAKINGS_STORAGE_KEY)
       const rawMatterReviewTasks = safeLocalStorageGet(DEMO_MATTER_REVIEW_TASKS_STORAGE_KEY)
       const rawCondoDiligenceActivities = safeLocalStorageGet(DEMO_CONDO_DILIGENCE_ACTIVITIES_STORAGE_KEY)
+      const rawClients = safeLocalStorageGet(DEMO_CLIENTS_STORAGE_KEY)
+      const rawCalendarEvents = safeLocalStorageGet(DEMO_CALENDAR_EVENTS_STORAGE_KEY)
       if (
         !rawMatters &&
         !rawFincen &&
@@ -632,7 +701,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         !rawCondoDiligence &&
         !rawPostClosingUndertakings &&
         !rawMatterReviewTasks &&
-        !rawCondoDiligenceActivities
+        !rawCondoDiligenceActivities &&
+        !rawClients &&
+        !rawCalendarEvents
       )
         return
       setState((prev) => {
@@ -641,7 +712,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           const storedRows = readDemoPersistedData(rawMatters, validateDemoMattersStoredArray)
           if (storedRows && storedRows.length > 0) {
             const stored = storedRows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
-            matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS])
+            matters = mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS]).map((matter) =>
+              refreshLegacyDemoFirmName(
+                refreshStaleSeedDates(
+                  matter,
+                  DEMO_MATTERS.find((seed) => seed.id === matter.id),
+                ),
+              ),
+            )
           }
         }
         let fincenCertRequests = prev.fincenCertRequests
@@ -711,6 +789,45 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             condoDiligenceActivities = parseStoredDemoCondoDiligenceActivities(parsed)
           }
         }
+        let clients = prev.clients
+        if (rawClients) {
+          const storedRows = readDemoPersistedData(rawClients, validateDemoClientsStoredArray)
+          if (storedRows && storedRows.length > 0) {
+            const stored = storedRows.filter(
+              (c): c is DemoClient => c != null && typeof c.id === 'string',
+            ) as DemoClient[]
+            clients = mergeStoredClientsWithSeed(stored, prev.clients)
+          }
+        }
+        let calendarEvents = prev.calendarEvents
+        if (rawCalendarEvents) {
+          const storedRows = readDemoPersistedData(rawCalendarEvents, validateDemoCalendarEventsStoredArray)
+          if (storedRows && storedRows.length > 0) {
+            const stored = storedRows.filter(
+              (e): e is DemoCalendarEvent => e != null && typeof e.id === 'string',
+            ) as DemoCalendarEvent[]
+            calendarEvents = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
+              refreshStaleSeedDates(
+                event,
+                demoSeedData.calendarEvents.find((seed) => seed.id === event.id),
+              ),
+            )
+          }
+        }
+        matters = matters.map((matter) => ({
+          ...matter,
+          status: matterStage(matter.status),
+        }))
+        clients = reconcileDemoClientsWithMatters(clients, matters)
+        calendarEvents = reconcileDemoCalendarEventsWithMatters(calendarEvents, matters)
+        const rawIntakeLeads = safeLocalStorageGet(DEMO_INTAKE_LEADS_STORAGE_KEY) ?? safeSessionStorageGet(DEMO_INTAKE_LEADS_STORAGE_KEY)
+        const storedIntakeLeads = readDemoPersistedData(rawIntakeLeads, validateIntakeLeadsArray)
+        const intakeLeads = reconcileIntakeLeadsLinkedClients(
+          storedIntakeLeads
+            ? hydrateDemoIntakeLeads(storedIntakeLeads as unknown as DemoIntakeLead[], demoSeedData.intakeLeads)
+            : prev.intakeLeads,
+          clients,
+        )
         return {
           ...prev,
           matters,
@@ -721,6 +838,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           postClosingUndertakingsByMatterId,
           matterReviewTasks,
           condoDiligenceActivities,
+          clients,
+          calendarEvents,
+          intakeLeads,
         }
       })
     } catch {
@@ -807,6 +927,28 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   }, [state.condoDiligenceActivities])
 
   useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        persistDemoClients(state.clients)
+      } catch {
+        /* ignore */
+      }
+    }, 250)
+    return () => window.clearTimeout(t)
+  }, [state.clients])
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        persistDemoCalendarEvents(state.calendarEvents)
+      } catch {
+        /* ignore */
+      }
+    }, 250)
+    return () => window.clearTimeout(t)
+  }, [state.calendarEvents])
+
+  useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== DEMO_FINCEN_CERT_STORAGE_KEY || !e.newValue) return
       const parsed = readDemoPersistedData(e.newValue, validateFinCENCertRequestsArray)
@@ -840,9 +982,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           }
         }
         const matters = syncMattersWithCertRequests(
-          mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]),
+          mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]).map((matter) =>
+            refreshLegacyDemoFirmName(
+              refreshStaleSeedDates(
+                matter,
+                DEMO_MATTERS.find((seed) => seed.id === matter.id),
+              ),
+            ),
+          ),
           fincenCertRequests,
-        )
+        ).map((matter) => ({
+          ...matter,
+          status: matterStage(matter.status),
+        }))
         return { ...prev, matters, fincenCertRequests }
       })
     }
@@ -941,6 +1093,53 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== DEMO_CLIENTS_STORAGE_KEY || !e.newValue) return
+      const storedRows = readDemoPersistedData(e.newValue, validateDemoClientsStoredArray)
+      if (!storedRows || storedRows.length === 0) return
+      const stored = storedRows.filter(
+        (c): c is DemoClient => c != null && typeof c.id === 'string',
+      ) as DemoClient[]
+      setState((prev) => {
+        const merged = mergeStoredClientsWithSeed(stored, prev.clients)
+        const clients = reconcileDemoClientsWithMatters(merged, prev.matters)
+        return {
+          ...prev,
+          clients,
+          intakeLeads: reconcileIntakeLeadsLinkedClients(prev.intakeLeads, clients),
+        }
+      })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== DEMO_CALENDAR_EVENTS_STORAGE_KEY || !e.newValue) return
+      const storedRows = readDemoPersistedData(e.newValue, validateDemoCalendarEventsStoredArray)
+      if (!storedRows || storedRows.length === 0) return
+      const stored = storedRows.filter(
+        (row): row is DemoCalendarEvent => row != null && typeof row.id === 'string',
+      ) as DemoCalendarEvent[]
+      setState((prev) => {
+        const merged = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
+          refreshStaleSeedDates(
+            event,
+            demoSeedData.calendarEvents.find((seed) => seed.id === event.id),
+          ),
+        )
+        return {
+          ...prev,
+          calendarEvents: reconcileDemoCalendarEventsWithMatters(merged, prev.matters),
+        }
+      })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   const resetDemoData = React.useCallback(() => {
     clearAllDemoPersistedState()
     const next = createInitialDemoRuntimeState()
@@ -954,8 +1153,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     persistDemoPostClosingUndertakingsReview(next.postClosingUndertakingsByMatterId)
     persistDemoMatterReviewTasks(next.matterReviewTasks)
     persistDemoCondoDiligenceActivities(next.condoDiligenceActivities)
+    persistDemoClients(next.clients)
+    persistDemoCalendarEvents(next.calendarEvents)
     persistFinCENCertRequests(next.fincenCertRequests)
     persistIntakeLeads(next.intakeLeads)
+    notifyDemoAiConsentNoticeChanged()
+    notifyDemoAiAuditLogChanged()
+    notifyDemoFincenFirmSettingsChanged()
   }, [])
 
   const value = useMemo<DemoContextType>(() => {
@@ -992,7 +1196,104 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       updateMatterStatus: (matterId, status) => {
         setState((prev) => ({
           ...prev,
-          matters: prev.matters.map((m) => (m.id === matterId && !m.deletedAt ? { ...m, status } : m)),
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, status: matterStage(status) } : m,
+          ),
+        }))
+      },
+      setSellerOccupancy: (matterId, occupancy) => {
+        const next =
+          occupancy === 'owner_occupied' || occupancy === 'non_owner_occupied' ? occupancy : 'unknown'
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, sellerOccupancy: next } : m,
+          ),
+        }))
+      },
+      recordPayoffSent: (matterId, staffId, date) => {
+        const actor = staffId.trim()
+        const sentDate = date.trim()
+        if (!actor || !isRecordDate(sentDate)) return
+        const person = state.staff.find((row) => row.id === actor)
+        const initial = staffInitials(person?.full_name ?? '')
+        if (!initial) return
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  payoffSentDate: sentDate,
+                  payoffSentByStaffId: actor,
+                  payoffSentByInitial: initial,
+                }
+              : m,
+          ),
+        }))
+      },
+      recordMortgageRecorded: (matterId, staffId, date) => {
+        const actor = staffId.trim()
+        const recordedDate = date.trim()
+        if (!actor || !isRecordDate(recordedDate)) return
+        const person = state.staff.find((row) => row.id === actor)
+        const initial = staffInitials(person?.full_name ?? '')
+        if (!initial) return
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  mortgageRecordedDate: recordedDate,
+                  mortgageRecordedByStaffId: actor,
+                  mortgageRecordedByInitial: initial,
+                }
+              : m,
+          ),
+        }))
+      },
+      setContractFormVersion: (matterId, version) => {
+        const next = isContractFormVersion(version) ? version : 'unknown'
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt ? { ...m, contractFormVersion: next } : m,
+          ),
+        }))
+      },
+      recordSellerIdentityCheck: (matterId, staffId) => {
+        const actor = staffId.trim()
+        if (!actor) return
+        const checkedAt = new Date().toISOString()
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  sellerIdentityCheckedAt: checkedAt,
+                  sellerIdentityCheckedByStaffId: actor,
+                }
+              : m,
+          ),
+        }))
+      },
+      recordWireInstructionPhoneVerification: (matterId, staffId) => {
+        const actor = staffId.trim()
+        if (!actor) return
+        const verifiedAt = new Date().toISOString()
+        setState((prev) => ({
+          ...prev,
+          matters: prev.matters.map((m) =>
+            m.id === matterId && !m.deletedAt
+              ? {
+                  ...m,
+                  wireInstructionPhoneVerifiedAt: verifiedAt,
+                  wireInstructionPhoneVerifiedByStaffId: actor,
+                }
+              : m,
+          ),
         }))
       },
       toggleTaskComplete: (matterId, taskId) => {
@@ -1006,11 +1307,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               const nextStatus: DemoTaskStatus = task.status === 'completed' ? 'not_started' : 'completed'
               return { ...task, status: nextStatus }
             })
-            return {
-              ...m,
-              tasks: tasksNext,
-              status: deriveMatterStatus(tasksNext, m.key_dates.closing_date),
-            }
+            return { ...m, tasks: tasksNext }
           }),
         }))
       },
@@ -1022,8 +1319,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             const tasksNext = m.tasks.map((task) =>
               task.id === taskId && !task.deletedAt ? { ...task, status } : task
             )
-            const newStatus = deriveMatterStatus(tasksNext, m.key_dates.closing_date)
-            return { ...m, status: newStatus, tasks: tasksNext }
+            return { ...m, tasks: tasksNext }
           }),
         }))
       },
@@ -1125,6 +1421,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               matters: prev.matters.filter((m) => m.id !== matterId),
               calendarEvents: prev.calendarEvents.filter((evt) => evt.matter_id !== matterId),
               documents: prev.documents.filter((doc) => doc.matter_id !== matterId),
+              clients: prev.clients.map((client) => ({
+                ...client,
+                linked_matter_ids: client.linked_matter_ids.filter((id) => id !== matterId),
+              })),
               condoDiligenceByMatterId,
               postClosingUndertakingsByMatterId,
               recentlyDeletedMatters: [
@@ -1178,6 +1478,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         })
       },
       submitDemoIntakeLead: (token, intake) => {
+        if (!demoClientIntakeIsValid(intake)) return
         const at = new Date().toISOString()
         setState((prev) => {
           const lead = prev.intakeLeads.find((l) => l.token === token)
@@ -1539,8 +1840,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return { token, certUrl }
       },
       submitFinCENCert: (token, owners) => {
+        const sandboxOwners: FinCENBeneficialOwner[] = []
+        for (const owner of owners) {
+          const tin = normalizeSandboxTin(owner.tin)
+          if (!tin) return
+          sandboxOwners.push({ ...owner, tin })
+        }
         const submittedAt = new Date().toISOString()
-        const ownersWithTimestamp: FinCENBeneficialOwner[] = owners.map((owner) => ({
+        const ownersWithTimestamp: FinCENBeneficialOwner[] = sandboxOwners.map((owner) => ({
           ...owner,
           id:
             owner.id?.trim() && owner.id.trim().length > 0
@@ -1684,7 +1991,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             { id: `t-${ts}-7`, title: 'Schedule signing', status: 'not_started', deletedAt: null },
           ]
 
-          const status = deriveMatterStatus(tasks, safeClosing)
+          const status = 'Intake' as const
 
           const buyerId = `buyer-${ts}-1`
           const sellerId = `seller-${ts}-1`
@@ -1739,6 +2046,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             hoaFlag,
             referralSource: 'Demo mode',
             specialNotes: input.special_notes?.trim() ?? '',
+            sellerOccupancy: 'unknown',
+            contractFormVersion: defaultContractFormVersionForNewMatter(input.property_type, localYmd()),
             key_dates: {
               effective_date: contractDate,
               inspection_deadline: inspectionDeadline,
@@ -1755,6 +2064,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               },
             ],
             ...(input.propertyTaxIssue ? { propertyTaxIssue: input.propertyTaxIssue } : {}),
+            ...(input.transactionContext ? { transactionContext: input.transactionContext } : {}),
           }
 
           createdInfo = { matterId: nextMatter.id, fileId: nextMatter.file_id }
@@ -1764,10 +2074,29 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               ? { ...prev.condoDiligenceByMatterId, [nextMatter.id]: buildDefaultCondoDiligence() }
               : prev.condoDiligenceByMatterId
 
+          const assignedStaffId =
+            staff.find((s) => s.role.toLowerCase().includes('attorney'))?.id ??
+            staff.find((s) => s.role.toLowerCase().includes('paralegal'))?.id ??
+            staff[0]?.id ??
+            ''
+
+          const newCalendarEvents = buildCalendarEventsForNewMatter({
+            matterId: nextMatter.id,
+            fileId: nextMatter.file_id,
+            closingDate: safeClosing,
+            financingDeadline,
+            inspectionDeadline,
+            financingType,
+            assignedStaffId,
+            ts,
+            propertyAddress: nextMatter.property.address,
+          })
+
           return {
             ...prev,
             matters: [...prev.matters, nextMatter],
             condoDiligenceByMatterId,
+            calendarEvents: [...prev.calendarEvents, ...newCalendarEvents],
           }
         })
         if (createdInfo) input.onCreated?.(createdInfo)
@@ -1867,6 +2196,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (!result.ok) return prev
           succeeded = true
+          // Write both slices immediately so a quick portal → staff navigation cannot
+          // persist the new document while the matching request is still unfulfilled.
+          persistDemoDocuments(result.documents)
+          persistDemoDocumentRequests(result.documentRequests)
           return {
             ...prev,
             documents: result.documents,
@@ -1876,22 +2209,32 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         return succeeded
       },
       acknowledgeClientUploadReceipt: (requestId) => {
-        let succeeded = false
+        // Compute eligibility against current state first so the boolean return is not a
+        // setState updater side effect (Strict Mode may double-invoke updaters).
+        const staffId = state.staff[0]?.id ?? ''
+        const request = state.documentRequests.find((r) => r.id === requestId)
+        const documentId = request?.fulfilled_document_id ?? ''
+        const preview = recordDocumentRequestReceiptReview(
+          state.matters,
+          state.documents,
+          state.documentRequests,
+          { requestId, documentId, staffId },
+        )
+        if (preview === state.documentRequests) return false
         setState((prev) => {
-          const staffId = prev.staff[0]?.id ?? ''
-          const request = prev.documentRequests.find((r) => r.id === requestId)
-          const documentId = request?.fulfilled_document_id ?? ''
+          const nextStaffId = prev.staff[0]?.id ?? ''
+          const nextRequest = prev.documentRequests.find((r) => r.id === requestId)
+          const nextDocumentId = nextRequest?.fulfilled_document_id ?? ''
           const documentRequests = recordDocumentRequestReceiptReview(
             prev.matters,
             prev.documents,
             prev.documentRequests,
-            { requestId, documentId, staffId },
+            { requestId, documentId: nextDocumentId, staffId: nextStaffId },
           )
           if (documentRequests === prev.documentRequests) return prev
-          succeeded = true
           return { ...prev, documentRequests }
         })
-        return succeeded
+        return true
       },
       recordDocumentRequestReceiptReview: (requestId, documentId) => {
         let succeeded = false

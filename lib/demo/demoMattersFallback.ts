@@ -3,14 +3,14 @@
  * Never include stack traces, secrets, or raw internal IDs in user-facing text.
  */
 
-export type DemoMattersFallbackKind = 'not_found' | 'error'
+export type DemoMattersFallbackKind = 'not_found' | 'error' | 'archived'
 
 export type DemoMattersFallbackCopy = {
   kind: DemoMattersFallbackKind
   title: string
   description: string
   recoveryLabel: string
-  recoveryHref: '/demo/matters'
+  recoveryHref: '/demo/matters' | '/demo/archive/matters'
 }
 
 const RECOVERY_HREF = '/demo/matters' as const
@@ -39,6 +39,22 @@ export function buildDemoMatterNotFoundCopy(options?: {
       : 'We couldn’t find that matter in this demo. It may have been removed, or the link may be incorrect.',
     recoveryLabel: 'Back to matters',
     recoveryHref: RECOVERY_HREF,
+  }
+}
+
+/** Archived matters stay findable by file id, and the detail modal stays closed. */
+export function buildDemoMatterArchivedCopy(options?: {
+  fileId?: string | null
+}): DemoMattersFallbackCopy {
+  const safeRef = sanitizeDemoMatterRefForDisplay(options?.fileId)
+  return {
+    kind: 'archived',
+    title: 'Matter archived',
+    description: safeRef
+      ? `“${safeRef}” is archived in this demo. Restore it from the archive to open it again.`
+      : 'That matter is archived in this demo. Restore it from the archive to open it again.',
+    recoveryLabel: 'View archived matters',
+    recoveryHref: '/demo/archive/matters',
   }
 }
 

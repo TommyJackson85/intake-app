@@ -37,8 +37,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [impersonating, setImpersonating] = useState(false)
   const [showDevSudo, setShowDevSudo] = useState(false)
 
-  const supabase = createSupabaseBrowserClient()
-
   useEffect(() => {
     if (pathname?.startsWith('/demo')) {
       // Demo route is intentionally local-only and does not use Supabase.

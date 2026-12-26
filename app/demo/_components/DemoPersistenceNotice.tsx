@@ -1,5 +1,7 @@
 'use client'
 
+import { DemoAiConsentFlagControl } from '@/app/demo/_components/DemoAiConsentFlagControl'
+import { DemoFincenFirmSettingsControl } from '@/app/demo/_components/DemoFincenFirmSettingsControl'
 import { DemoResetControls } from '@/app/demo/_components/DemoResetControls'
 
 /** Concise banner explaining demo persistence + reset. */
@@ -21,12 +23,14 @@ export function DemoPersistenceNotice() {
         justifyContent: 'space-between',
       }}
     >
-      <div style={{ flex: '1 1 240px', fontSize: 14, lineHeight: 1.45 }}>
+      <div data-testid="demo-persistence-notice" style={{ flex: '1 1 240px', fontSize: 14, lineHeight: 1.45 }}>
         <strong>You are in demo mode.</strong> Edits are fake and stay in this browser
         (localStorage) after refresh. Use <strong>Reset demo data</strong> to restore the original
-        fixtures. No real client data is sent to a server.
+        fixtures. AI drafts send intake and matter fields to <code>/api/demo-ai</code>.
       </div>
       <DemoResetControls />
+      <DemoAiConsentFlagControl />
+      <DemoFincenFirmSettingsControl />
     </div>
   )
 }

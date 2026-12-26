@@ -1,6 +1,7 @@
 'use client'
 
 import { useAuth } from '@/lib/auth-context'
+import { intakeStatusLabel, liveMatterStatusLabel } from '@/lib/status'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -292,7 +293,7 @@ export default function Dashboard() {
                             <div style={{ color: '#627c71', fontSize: '12px' }}>{row.property_address || ''}</div>
                           </td>
                           <td style={{ padding: '12px 8px', color: '#627c71', fontWeight: 700, fontSize: '13px' }}>
-                            {row.status || 'new'}
+                            {intakeStatusLabel(row.status)}
                           </td>
                           <td style={{ padding: '12px 8px', color: '#627c71', fontSize: '13px' }}>
                             {row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}
@@ -330,7 +331,7 @@ export default function Dashboard() {
                           {row.expected_closing_date ? new Date(row.expected_closing_date).toLocaleDateString() : '—'}
                         </td>
                         <td style={{ padding: '12px 8px', color: '#627c71', fontWeight: 700, fontSize: '13px' }}>
-                          {row.status || 'open'}
+                          {liveMatterStatusLabel(row.status)}
                         </td>
                       </tr>
                     ))}

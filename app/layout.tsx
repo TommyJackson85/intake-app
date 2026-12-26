@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { AuthProvider } from '@/lib/auth-context'
-import Footer from '@/components/Footer'
+import ConditionalFooter from '@/components/ConditionalFooter'
 import './globals.css'
 
 export const metadata: Metadata = {
   title: 'LawIntake - Client Intake for Real Estate Lawyers',
-  description: 'GDPR-compliant client intake software built for Florida real estate lawyers.',
+  description: 'Client intake and matter workspace for Florida real estate lawyers.',
 }
 
 export default function RootLayout({
@@ -20,7 +20,7 @@ export default function RootLayout({
           <div style={{ flex: 1 }}>
             {children}
           </div>
-          <Footer />
+          <ConditionalFooter />
         </AuthProvider>
       </body>
     </html>

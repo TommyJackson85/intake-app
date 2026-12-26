@@ -1,9 +1,11 @@
 /**
- * Seeded demo dataset and static milestone vocabulary (portal narrative).
+ * Seeded demo dataset and legacy milestone vocabulary.
+ * Client portal progress is derived live in `lib/demo/portalMilestones.ts`.
  * Aligns with `systemContract.domains` for firm seed, matters, and timeline/milestone story — not a runtime loader for the contract object.
  */
 import type { DemoSeedData, MatterMilestoneStatus, DemoMilestoneLog } from '@/lib/demo/types'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
+import { shiftDemoSeedDates } from '@/lib/demo/demoSeedDates'
 import {
   buildPropertyTaxDemoScenarioIntakeLeads,
   PROPERTY_TAX_DEMO_INTAKE_TOKENS,
@@ -27,8 +29,8 @@ export const MILESTONE_ORDER: MatterMilestoneStatus[] = [
   'contracts_signed', 'closing_date_set', 'closed',
 ]
 
-export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = [
-  // matter-001 — Cleared to Close (financed residential purchase)
+const DEMO_MILESTONE_LOG_FIXTURES: DemoMilestoneLog[] = [
+  // matter-001 — Title Search; payoff and closing disclosure are still in progress
   { id: 'ml-001-1', matter_id: 'matter-001', status: 'instruction_received', label: 'Instruction received', logged_at: '2026-03-04T09:22:00.000Z', note: 'Fully executed FAR/BAR contract received.' },
   { id: 'ml-001-2', matter_id: 'matter-001', status: 'aml_checks_started', label: 'AML checks started', logged_at: '2026-03-04T11:00:00.000Z', note: 'ID verification initiated for buyer and seller.' },
   { id: 'ml-001-3', matter_id: 'matter-001', status: 'aml_checks_complete', label: 'AML checks complete', logged_at: '2026-03-06T14:30:00.000Z', note: 'All parties cleared.' },
@@ -44,10 +46,12 @@ export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = [
   { id: 'ml-002-5', matter_id: 'matter-002', status: 'title_search_complete', label: 'Title search complete', logged_at: '2026-03-13T11:08:00.000Z', note: 'Title commitment issued — clear.' },
   { id: 'ml-002-6', matter_id: 'matter-002', status: 'contracts_received', label: 'Contracts received', logged_at: '2026-03-18T10:00:00.000Z', note: 'Closing package prepared and sent to parties.' },
   { id: 'ml-002-7', matter_id: 'matter-002', status: 'contracts_signed', label: 'Contracts signed', logged_at: '2026-03-22T14:30:00.000Z', note: 'All parties signed — wire transfer pending.' },
-  { id: 'ml-002-8', matter_id: 'matter-002', status: 'closing_date_set', label: 'Closing date confirmed', logged_at: '2026-03-23T09:00:00.000Z', note: 'Closing confirmed for March 26 at Sarasota office.' },
+  { id: 'ml-002-8', matter_id: 'matter-002', status: 'closing_date_set', label: 'Closing date confirmed', logged_at: '2026-03-23T09:00:00.000Z', note: 'Closing confirmed at Sarasota office.' },
 ]
 
-/** Stable demo intake form tokens (also listed on intake not-found recovery). */
+export const DEMO_MILESTONE_LOGS: DemoMilestoneLog[] = shiftDemoSeedDates(DEMO_MILESTONE_LOG_FIXTURES)
+
+/** Stable demo intake form tokens for staff share links and seeded client forms. */
 export const DEMO_SEED_INTAKE_TOKENS = {
   submitted: 'demo-token-seed-001',
   pendingClient: 'demo-token-seed-002',
@@ -56,7 +60,7 @@ export const DEMO_SEED_INTAKE_TOKENS = {
   propertyTaxTaxDeedSurplus: PROPERTY_TAX_DEMO_INTAKE_TOKENS.taxDeedSurplus,
 } as const
 
-export const demoSeedData: DemoSeedData = {
+const demoSeedFixtures: DemoSeedData = {
   intakeLeads: [
     {
       id: 'intake-lead-seed-001',
@@ -182,12 +186,12 @@ export const demoSeedData: DemoSeedData = {
     },
   ],
   demoFirm: {
-    id: 'demo-firm-sunshine-title',
-    name: 'Sunshine Title & Closings, P.A.',
+    id: 'demo-firm-harbor-point',
+    name: 'Harbor Point Closings, P.A.',
     office_location: 'Orlando, FL',
-    email: 'intake@sunshinetitle-demo.example',
+    email: 'intake@harborpoint-demo.example',
     phone: '(407) 555-0112',
-    website: 'https://sunshinetitle-demo.example',
+    website: 'https://harborpoint-demo.example',
     is_demo_firm: true,
   },
   staff: [
@@ -195,16 +199,16 @@ export const demoSeedData: DemoSeedData = {
       id: 'staff-katherine-ruiz',
       full_name: 'Katherine Ruiz, Esq.',
       role: 'Lead Real Estate Attorney',
-      email: 'kruiz@sunshinetitle-demo.example',
+      email: 'kruiz@harborpoint-demo.example',
     },
     {
       id: 'staff-emma-kline',
       full_name: 'Emma Kline',
       role: 'Paralegal / Closer',
-      email: 'ekline@sunshinetitle-demo.example',
+      email: 'ekline@harborpoint-demo.example',
     },
   ],
-  matters: [...DEMO_MATTERS],
+  matters: [],
   clients: [
     {
       id: 'client-001',
@@ -401,4 +405,9 @@ export const demoSeedData: DemoSeedData = {
       deletedAt: null,
     },
   ],
+}
+
+export const demoSeedData: DemoSeedData = {
+  ...shiftDemoSeedDates(demoSeedFixtures),
+  matters: [...DEMO_MATTERS],
 }

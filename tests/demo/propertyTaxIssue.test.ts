@@ -156,7 +156,8 @@ describe('propertyTaxIssue helpers', () => {
 
   it('builds kind-specific date field maps and document checklists', () => {
     expect(getPropertyTaxDateFieldsForKind('assessment_vab').map((f) => f.key)).toEqual([
-      'trimNoticeDate',
+      'noticeMailingDate',
+      'noticeReceivedDate',
       'vabFilingDate',
       'vabHearingDate',
     ])
@@ -198,6 +199,10 @@ describe('propertyTaxIssue helpers', () => {
     expect(getPropertyTaxIssueKindLabel('assessment_vab')).toMatch(/VAB/i)
     expect(getPropertyTaxIssueKindLabel('assessment_vab')).toMatch(/deferral/i)
     expect(getPropertyTaxIssueKindLabel('ownership_change_tax_risk')).toMatch(/Buyer tax-estimate risk/i)
+    expect(PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER).toMatch(/staff or lawyer review/i)
+    expect(PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER).toMatch(
+      /Dates and requirements should be verified before action is taken/i,
+    )
     expect(PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER).toMatch(/does not provide tax or legal advice/i)
     expect(PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER).toMatch(/filing deadline/i)
     expect(PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER).toMatch(/entitlement to proceeds/i)

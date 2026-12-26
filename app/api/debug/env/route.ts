@@ -1,5 +1,9 @@
 // app/api/debug/env/route.ts
 export async function GET() {
+  if (process.env.NODE_ENV !== 'development') {
+    return new Response('Not found', { status: 404 })
+  }
+
   return new Response(
     JSON.stringify(
       {

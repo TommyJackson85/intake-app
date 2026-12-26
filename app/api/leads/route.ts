@@ -2,6 +2,8 @@
 // Copy-paste ready - corrects TypeScript error with rate limiting
 
 import { createSupabaseServerClientStrict } from '@/lib/serverClientStrict';
+import { getServerSupabase } from '@/lib/serverSupabase';
+import { getCurrentUserServer } from '@/lib/server/current-user';
 import { validateRequest } from '@/lib/validation-schemas';
 import { CreateLeadSchema } from '@/lib/validation-schemas';
 import { rateLimit } from '@/lib/rate-limit';
@@ -55,9 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // ✅ 4. Get firm from authenticated user (if auth is required)
-    // TODO: Implement user authentication if needed
-    // For now, assume public lead submission (no auth required)
+    // Public lead submission. GET is session-scoped to the signed-in firm.
 
     const firmId = 'public-leads'; // Or get from auth context
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0] ||
@@ -144,7 +144,15 @@ export async function POST(request: Request) {
  */
 export async function GET(request: Request) {
   try {
-    const supabase = createSupabaseServerClientStrict();
+    const current = await getCurrentUserServer();
+    if (!current) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+    if (!current.profile.firm_id) {
+      return NextResponse.json({ error: 'Firm required' }, { status: 400 });
+    }
+
+    const supabase = await getServerSupabase();
 
     // ✅ 1. Rate limit retrieval
     const limitResult = await rateLimit(request, 'leads-create');
@@ -160,22 +168,22 @@ export async function GET(request: Request) {
     const page = parseInt(url.searchParams.get('page') || '1');
     const limit = Math.min(parseInt(url.searchParams.get('limit') || '20'), 100);
     const status = url.searchParams.get('status');
-    const source = url.searchParams.get('source');
 
-    // ✅ 3. Build query
+    // ✅ 3. Build query scoped to the signed-in user's firm
     let query = supabase
       .from('leads')
-      .select('*', { count: 'exact' })
-      .order('created_at', { ascending: false })
-      .range((page - 1) * limit, page * limit - 1);
+      .select(
+        'id, created_at, updated_at, status, client_full_name, client_email, client_phone, matter_type, property_address, assigned_to_user_id, submitted_at, last_client_activity_at',
+        { count: 'exact' }
+      )
+      .eq('firm_id', current.profile.firm_id)
+      .order('created_at', { ascending: false });
 
-    // Apply filters
     if (status) {
       query = query.eq('status', status);
     }
-    if (source) {
-      query = query.eq('source', source);
-    }
+
+    query = query.range((page - 1) * limit, page * limit - 1);
 
     const { data: leads, count, error } = await query;
 

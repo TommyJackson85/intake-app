@@ -24,12 +24,13 @@ test.describe('Demo intake seed tokens', () => {
     await expect(page.getByRole('heading', { name: /Review and complete your intake/i })).toBeVisible()
   })
 
-  test('invalid token shows recovery with seed link', async ({ page }) => {
+  test('invalid token shows a client-safe not-found message', async ({ page }) => {
     await page.goto('/demo/intake/does-not-exist')
-    await expect(page.getByTestId('demo-intake-not-found')).toBeVisible()
-    await expect(page.getByTestId('demo-intake-seed-pending-link')).toBeVisible()
-    await page.getByTestId('demo-intake-seed-pending-link').click()
-    await expect(page).toHaveURL(new RegExp(`/demo/intake/${DEMO_SEED_INTAKE_TOKENS.pendingClient}`))
-    await expect(page.getByTestId('demo-intake-form')).toBeVisible()
+    const notFound = page.getByTestId('demo-intake-not-found')
+    await expect(notFound).toBeVisible()
+    await expect(notFound).toContainText('Ask your law firm for a new intake link.')
+    await expect(page.getByText('demo-token-seed')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Back to Intake / Leads' })).toHaveCount(0)
+    await expect(page.getByTestId('demo-intake-seed-pending-link')).toHaveCount(0)
   })
 })

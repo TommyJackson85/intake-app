@@ -40,13 +40,6 @@ export const DEMO_PROPERTY_TAX_DATE_SOURCES: readonly DemoPropertyTaxDateSource[
   'unknown',
 ] as const
 
-export const DEMO_PROPERTY_TAX_ISSUE_STATUSES: readonly DemoPropertyTaxIssueStatus[] = [
-  'not_started',
-  'in_progress',
-  'needs_more_info',
-  'ready_for_attorney_review',
-] as const
-
 /** Soft urgency window (days) for UI hints only — not a statutory rule. */
 export const PROPERTY_TAX_SOFT_URGENCY_DAYS = 14
 
@@ -82,17 +75,29 @@ function emptyDated(overrides?: Partial<DemoPropertyTaxDatedValue>): DemoPropert
 export function createEmptyAssessmentVabIssue(
   overrides: Partial<Omit<DemoPropertyTaxAssessmentVabIssue, 'kind'>> = {},
 ): DemoPropertyTaxAssessmentVabIssue {
+  const trimNoticeDate = emptyDated(overrides.trimNoticeDate)
+  const noticeMailingDateRaw = emptyDated(overrides.noticeMailingDate)
+  const noticeReceivedDate = emptyDated(overrides.noticeReceivedDate)
+  // Legacy rows stored a single TRIM date — promote into mailing/issue when mailing is unset.
+  const noticeMailingDate =
+    noticeMailingDateRaw.date || !trimNoticeDate.date ? noticeMailingDateRaw : trimNoticeDate
+  // Keep trimNoticeDate aligned with mailing for older readers/tests.
+  const trimSynced = noticeMailingDate.date ? noticeMailingDate : trimNoticeDate
+
   return {
     kind: 'assessment_vab',
     status: isPropertyTaxIssueStatus(overrides.status) ? overrides.status : 'not_started',
     notes: typeof overrides.notes === 'string' ? overrides.notes : '',
     parcelOrFolio: typeof overrides.parcelOrFolio === 'string' ? overrides.parcelOrFolio : '',
+    taxYear: typeof overrides.taxYear === 'string' ? overrides.taxYear : '',
     noticeReceived: normalizeNullableBoolean(overrides.noticeReceived),
     reportedIssueType: isAssessmentReportedIssueType(overrides.reportedIssueType)
       ? overrides.reportedIssueType
       : 'unknown',
     vabPetitionFiled: normalizeNullableBoolean(overrides.vabPetitionFiled),
-    trimNoticeDate: emptyDated(overrides.trimNoticeDate),
+    noticeMailingDate,
+    noticeReceivedDate,
+    trimNoticeDate: trimSynced,
     vabFilingDate: emptyDated(overrides.vabFilingDate),
     vabHearingDate: emptyDated(overrides.vabHearingDate),
     availableDocumentIds: normalizeStringIdList(overrides.availableDocumentIds),
@@ -701,7 +706,8 @@ export function getPropertyTaxDateFieldsForKind(kind: DemoPropertyTaxIssueKind):
   switch (kind) {
     case 'assessment_vab':
       return [
-        { key: 'trimNoticeDate', label: 'TRIM notice date' },
+        { key: 'noticeMailingDate', label: 'Notice mailing or issue date' },
+        { key: 'noticeReceivedDate', label: 'Notice received date' },
         { key: 'vabFilingDate', label: 'VAB petition filed date' },
         { key: 'vabHearingDate', label: 'VAB hearing date' },
       ]
@@ -932,11 +938,11 @@ export function propertyTaxIssueForIntakeSnapshot(
 }
 
 export const PROPERTY_TAX_ISSUE_BOUNDARY_DISCLAIMER =
-  'This section helps the firm organize facts, documents, and internal review. It does not provide tax or legal advice, determine appeal rights, establish a filing deadline, determine redemption rights, rank liens, or determine entitlement to proceeds.'
+  'Information is collected for staff or lawyer review. Dates and requirements should be verified before action is taken. This section does not provide tax or legal advice, determine appeal rights, establish a filing deadline, determine redemption rights, rank liens, or determine entitlement to proceeds.'
 
 /** Compact Overview panel footer — organizes facts only; not legal/tax advice. */
 export const PROPERTY_TAX_MATTER_OVERVIEW_DISCLAIMER =
-  'This information organizes intake facts and review tasks for the firm. It does not provide legal or tax advice, determine filing rights or deadlines, determine redemption rights, rank liens, or determine entitlement to proceeds.'
+  'Information is collected for staff or lawyer review. Dates and requirements should be verified before action is taken. This panel does not provide legal or tax advice, determine filing rights or deadlines, determine redemption rights, rank liens, or determine entitlement to proceeds.'
 
 export const PROPERTY_TAX_INTAKE_SECTION_TITLE = 'Florida Property-Tax & Tax-Deed Issues'
 
@@ -1065,6 +1071,8 @@ function mostRelevantDatePreference(
       return [
         { key: 'vabHearingDate', label: 'VAB hearing date', isStatedDeadline: false },
         { key: 'vabFilingDate', label: 'VAB petition filed date', isStatedDeadline: false },
+        { key: 'noticeReceivedDate', label: 'Notice received date', isStatedDeadline: false },
+        { key: 'noticeMailingDate', label: 'Notice mailing or issue date', isStatedDeadline: false },
         { key: 'trimNoticeDate', label: 'TRIM notice date', isStatedDeadline: false },
       ]
     case 'ownership_change_tax_risk':
@@ -1229,9 +1237,15 @@ export function getPropertyTaxKindFactualSummaryLines(
   const n = normalizePropertyTaxIssue(issue)
   if (kind === 'assessment_vab') {
     const b = n.byKind.assessment_vab ?? createEmptyAssessmentVabIssue()
+    const taxYear = b.taxYear.trim()
+    const mailing = b.noticeMailingDate.date
+    const received = b.noticeReceivedDate.date
     return [
       `Reported issue: ${assessmentIssueTypeLabel(b.reportedIssueType)}.`,
+      ...(taxYear ? [`Tax year: ${taxYear}.`] : []),
       `TRIM notice: ${triStateLabel(b.noticeReceived) === 'yes' ? 'received' : triStateLabel(b.noticeReceived) === 'no' ? 'not received' : 'unknown'}.`,
+      ...(mailing ? [`Notice mailed/issued: ${mailing}.`] : []),
+      ...(received ? [`Notice received: ${received}.`] : []),
       `VAB petition: ${triStateLabel(b.vabPetitionFiled) === 'yes' ? 'filed' : triStateLabel(b.vabPetitionFiled) === 'no' ? 'not filed' : 'unknown'}.`,
     ]
   }
