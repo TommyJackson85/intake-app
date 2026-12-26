@@ -32,8 +32,20 @@ test.describe('Demo document classification', () => {
     await expect
       .poll(async () => page.evaluate(() => localStorage.getItem('lawintake-demo-documents-v1') ?? ''))
       .toContain('Executed Purchase Contract.pdf')
+    await expect
+      .poll(async () => {
+        const raw = await page.evaluate(() => localStorage.getItem('lawintake-demo-document-requests-v1') ?? '')
+        if (!raw.includes('docreq-001')) return ''
+        const parsed = JSON.parse(raw) as {
+          data?: Array<{ id: string; status: string; fulfilled_document_id: string | null }>
+        }
+        const row = parsed.data?.find((item) => item.id === 'docreq-001')
+        return row?.status === 'fulfilled' && row.fulfilled_document_id ? 'fulfilled' : ''
+      })
+      .toBe('fulfilled')
 
     await page.goto('/demo/documents')
+    await expect(page.getByRole('heading', { name: 'Client upload receipt queue (2)' })).toBeVisible()
     await expect(page.getByTestId('demo-upload-match-docreq-001')).toContainText('Purchase contract')
     await expect(page.getByTestId('demo-document-classification-doc-005')).toContainText('Proof of funds')
   })

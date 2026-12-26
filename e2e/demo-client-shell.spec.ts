@@ -24,7 +24,7 @@ test.describe('Demo client routes stay outside the staff shell', () => {
         for (const k of Object.keys(localStorage).filter((x) => x.startsWith('lawintake-demo-'))) {
           localStorage.removeItem(k)
         }
-        for (const k of Object.keys(sessionStorage).filter((x) => k.startsWith('lawintake-demo-'))) {
+        for (const k of Object.keys(sessionStorage).filter((x) => x.startsWith('lawintake-demo-'))) {
           sessionStorage.removeItem(k)
         }
       } catch {

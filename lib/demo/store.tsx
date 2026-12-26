@@ -2196,6 +2196,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (!result.ok) return prev
           succeeded = true
+          // Write both slices immediately so a quick portal → staff navigation cannot
+          // persist the new document while the matching request is still unfulfilled.
+          persistDemoDocuments(result.documents)
+          persistDemoDocumentRequests(result.documentRequests)
           return {
             ...prev,
             documents: result.documents,
