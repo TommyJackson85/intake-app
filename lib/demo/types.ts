@@ -156,12 +156,13 @@ export type DemoPropertyTaxIssueStatus =
   /** Internal hand-off flag — not a legal referral determination or filing instruction. */
   | 'needs_property_tax_specialist_review'
 
-/** Assessment / exemption / classification / portability / VAB facts. */
+/** Assessment / exemption / classification / portability / deferral / VAB facts. */
 export type DemoPropertyTaxAssessmentReportedIssueType =
   | 'assessed_value'
   | 'exemption'
   | 'classification'
   | 'portability'
+  | 'deferral'
   | 'other'
   | 'unknown'
 
