@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { createSupabaseServerClientStrict } from '@/lib/serverClientStrict'
+import {
+  INTAKE_ALREADY_SUBMITTED_ERROR,
+  INTAKE_LINK_EXPIRED_ERROR,
+  intakeTokenIsExpired,
+} from '@/lib/intakeTokenExpiry'
 
 function sha256Hex(input: string) {
   return crypto.createHash('sha256').update(input).digest('hex')
@@ -14,17 +19,22 @@ async function getLeadByToken(token: string) {
   const { data: lead, error } = await admin
     .from('leads')
     .select(
-      'id, firm_id, status, client_full_name, client_email, client_phone, matter_type, property_address, intake_data, created_at, submitted_at'
+      'id, firm_id, status, client_full_name, client_email, client_phone, matter_type, property_address, intake_data, created_at, submitted_at, expires_at'
     )
     .eq('portal_token_hash', tokenHash)
     .maybeSingle()
 
   if (error) {
     console.error('[intake] lead fetch error', { message: error.message, details: error.details, hint: error.hint, code: error.code })
-    return { lead: null as any, admin }
+    return { lead: null as any, admin, expired: false }
   }
-  if (!lead) return { lead: null as any, admin }
-  return { lead, admin }
+  if (!lead) return { lead: null as any, admin, expired: false }
+  if (intakeTokenIsExpired(lead.expires_at)) return { lead: null as any, admin, expired: true }
+  return { lead, admin, expired: false }
+}
+
+function leadAlreadySubmitted(lead: { status?: string | null; submitted_at?: string | null }) {
+  return lead.status === 'submitted' || Boolean(lead.submitted_at)
 }
 
 export async function GET(_request: Request, ctx: { params: Promise<{ token: string }> }) {
@@ -32,7 +42,8 @@ export async function GET(_request: Request, ctx: { params: Promise<{ token: str
     const { token } = await ctx.params
     if (!token) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const { lead, admin } = await getLeadByToken(token)
+    const { lead, admin, expired } = await getLeadByToken(token)
+    if (expired) return NextResponse.json({ error: INTAKE_LINK_EXPIRED_ERROR }, { status: 404 })
     if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Use maybeSingle to avoid 406 when firm was deleted (orphaned lead)
@@ -77,8 +88,12 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ token: st
     const body = await request.json().catch(() => null)
     if (!token || !body) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
-    const { lead, admin } = await getLeadByToken(token)
+    const { lead, admin, expired } = await getLeadByToken(token)
+    if (expired) return NextResponse.json({ error: INTAKE_LINK_EXPIRED_ERROR }, { status: 404 })
     if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (leadAlreadySubmitted(lead)) {
+      return NextResponse.json({ error: INTAKE_ALREADY_SUBMITTED_ERROR }, { status: 409 })
+    }
 
     const intakeDataPatch = typeof body.intakeDataPatch === 'object' && body.intakeDataPatch ? body.intakeDataPatch : {}
     const existing = (lead.intake_data ?? {}) as Record<string, unknown>
@@ -117,10 +132,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ token: str
     const body = await request.json().catch(() => null)
     if (!token || !body) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
 
-    const { lead, admin } = await getLeadByToken(token)
+    const { lead, admin, expired } = await getLeadByToken(token)
+    if (expired) return NextResponse.json({ error: INTAKE_LINK_EXPIRED_ERROR }, { status: 404 })
     if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    if (lead.status === 'submitted') {
+    if (leadAlreadySubmitted(lead)) {
       return NextResponse.json({ success: true, alreadySubmitted: true })
     }
 

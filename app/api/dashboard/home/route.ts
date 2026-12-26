@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSupabase } from '@/lib/serverSupabase'
 import { getCurrentUserServer } from '@/lib/server/current-user'
+import { INTAKE_STATUS_SUBMITTED, INTAKE_STATUS_WAITING_ON_CLIENT } from '@/lib/status'
 
 export async function GET(request: Request) {
   try {
@@ -37,13 +38,13 @@ export async function GET(request: Request) {
           .from('leads')
           .select('id', { count: 'exact', head: true })
           .eq('firm_id', firmId)
-          .eq('status', 'submitted')
+          .eq('status', INTAKE_STATUS_SUBMITTED)
           .match(assignedFilter ? { assigned_to_user_id: assignedFilter } : {}),
         supabase
           .from('leads')
           .select('id', { count: 'exact', head: true })
           .eq('firm_id', firmId)
-          .eq('status', 'waiting_on_client')
+          .eq('status', INTAKE_STATUS_WAITING_ON_CLIENT)
           .match(assignedFilter ? { assigned_to_user_id: assignedFilter } : {}),
         supabase
           .from('matters')

@@ -64,6 +64,30 @@ const html = fs.readFileSync("product/sample-workspace/index.html", "utf8");
 const compact = html.replace(/\s+/g, " ");
 const derived = deriveCountsFromHtml(html);
 
+log("same-page has sample-workflow before survey", html.indexOf('id="sample-workflow"') < html.indexOf('id="research-pulse-check"'));
+log(
+  "same-page has survey before full workspace",
+  html.indexOf('id="research-pulse-check"') < html.indexOf('id="full-fictional-workspace"'),
+);
+log(
+  "product-first hero heading",
+  /Make the next action and handoff blocker visible on every new real-estate matter\./.test(html),
+);
+log(
+  "research question secondary in hero",
+  /Where do Florida real-estate firms lose time between enquiry and matter handoff\?/.test(html),
+);
+log("hero primary scrolls to sample workflow", /href="#sample-workflow"/.test(html));
+log("hero secondary scrolls to survey", /href="#research-pulse-check"/.test(html));
+log("skip link scrolls to full workspace", /href="#full-fictional-workspace"/.test(html));
+log("eight glance cards", (html.match(/sw-glance-card"/g) || []).length === 8 || (html.match(/class="sw-glance-card"/g) || []).length === 8);
+log("no duplicate not-ready glance cards", (html.match(/Not marked ready for handoff/g) || []).length <= 3);
+log("target closing visible before survey", html.indexOf("24 October 2026") < html.indexOf('id="research-pulse-check"'));
+log("sample timing column present", /Sample timing/.test(html));
+log("before next handoff section", /Before the next handoff/.test(html));
+log("transaction-specific panel", /Configurable for transaction-specific work/.test(html));
+log("acceptance decision terminology", /Acceptance decision/.test(html));
+
 log("fixture has checklist rows", derived.rowCount === 16, String(derived.rowCount));
 log(
   "fixture counts 6/9 + 1 applicability",
@@ -91,7 +115,7 @@ for (const pattern of [
 
 log(
   "safer readiness wording present",
-  /Not marked ready for handoff — 3 priority review items remain open/.test(html),
+  /Handoff gate/.test(html) && /Blocked/.test(html) && /Acceptance decision and onboarding review remain/.test(html),
 );
 log(
   "client ID onboarding wording",
@@ -105,13 +129,12 @@ log(
 );
 log(
   "condo optional framing",
-  /not mandatory for every firm, property, building, or transaction/i.test(compact) ||
-    /not required for every firm, property, or transaction/i.test(compact),
+  /Optional, firm-configured example for this fictional condominium purchase/.test(compact),
 );
 log(
   "conflict firm-review framing",
   /does not determine whether a conflict exists/i.test(compact) &&
-    /Conflict-screening review — firm-authorised reviewer/.test(html),
+    /Conflict review — assigned attorney/.test(html),
 );
 log(
   "local-only questionnaire privacy",
@@ -122,8 +145,22 @@ log("friction is multi-select", /type="checkbox" name="friction"/.test(html));
 log("frequency question present", /name="frequency"/.test(html));
 log(
   "research conversation optional",
-  /Optional: Would you be open to a short, no-obligation research conversation/.test(compact) &&
-    !/name="open_to_conversation"[^>]*required/.test(html),
+  /Would you be open to a short, no-obligation research conversation about your current workflow\?/.test(
+    compact,
+  ) && !/name="open_to_conversation"[^>]*required/.test(html),
+);
+log(
+  "role question wording",
+  /What best describes your role in residential real-estate matters\?/.test(html),
+);
+log(
+  "friction question wording",
+  /Which areas create the most follow-up or uncertainty\? Select up to two\./.test(html),
+);
+log(
+  "copy opens full workflow not remote demo popup",
+  /Copy answers &amp; open full workflow/.test(html) &&
+    !/window\.open\(DEMO_URL/.test(html),
 );
 
 const browser = await chromium.launch({ headless: true });
@@ -131,30 +168,35 @@ const page = await browser.newPage();
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 await page.goto(base + "/product/sample-workspace/", { waitUntil: "networkidle" });
 
-const renderedSummary = ((await page.locator("#sw-checklist-summary").textContent()) || "").trim();
-const expectedSummary = `${derived.complete} complete / ${derived.action} require action · ${derived.applicability} applicability review`;
-log("rendered summary matches fixture", renderedSummary === expectedSummary, renderedSummary);
-log("no 68% primary", (await page.getByText(/68%/).count()) === 0);
+log("preview section visible", await page.locator("#sample-workflow").isVisible());
+log("survey section present", await page.locator("#research-pulse-check").count() === 1);
+log("full workspace present", await page.locator("#full-fictional-workspace").count() === 1);
 log(
-  "safer readiness visible",
-  (await page.getByText("Not marked ready for handoff — 3 priority review items remain open").count()) >
-    0,
-);
-log(
-  "divider present",
-  (await page.getByText(/Matter-specific condominium examples/i).count()) > 0,
-);
-log(
-  "engagement awaiting firm decision",
-  (await page.getByText(/Draft ready — awaiting firm decision/i).count()) > 0,
+  "checklist in full workspace",
+  (await page.locator("#full-fictional-workspace #sw-checklist-body tr[data-status]").count()) === 16,
 );
 
-const demoHrefs = await page.locator('a[href*="intake-app-dun.vercel.app/demo"]').count();
-log("demo CTAs present", demoHrefs >= 3, String(demoHrefs));
-
-await page.goto(base + "/product/sample-workspace/#research-questionnaire");
+await page.locator('a.button[href="#sample-workflow"]').first().click();
 await page.waitForFunction(() => {
-  const el = document.getElementById("research-questionnaire");
+  const el = document.getElementById("sample-workflow");
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.top < window.innerHeight && rect.bottom > 0;
+});
+log("view sample workflow scrolls", true);
+
+await page.locator('a[href="#research-pulse-check"]').first().click();
+await page.waitForFunction(() => {
+  const el = document.getElementById("research-pulse-check");
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.top < window.innerHeight && rect.bottom > 0;
+});
+log("share feedback scrolls to survey", true);
+
+await page.goto(base + "/product/sample-workspace/#research-pulse-check");
+await page.waitForFunction(() => {
+  const el = document.getElementById("research-pulse-check");
   return el && el.getBoundingClientRect().bottom > 0;
 });
 
@@ -180,6 +222,8 @@ const frictionNone =
 await page.check(friction1);
 await page.check(friction2);
 log("two frictions allowed", (await page.locator('input[name="friction"]:checked').count()) === 2);
+log("none disabled when others selected", await page.isDisabled(frictionNone));
+log("third ordinary disabled at max", await page.isDisabled(friction3));
 
 await page.locator(friction3).click({ force: true });
 log(
@@ -187,11 +231,9 @@ log(
   (await page.locator('input[name="friction"]:checked').count()) === 2 &&
     !(await page.isChecked(friction3)),
 );
-log(
-  "max-two validation message",
-  /up to two/i.test((await page.locator("#research-friction-error").textContent()) || ""),
-);
 
+await page.uncheck(friction1);
+await page.uncheck(friction2);
 await page.check(frictionNone);
 log(
   "none mutually exclusive",
@@ -199,6 +241,7 @@ log(
     !(await page.isChecked(friction1)) &&
     !(await page.isChecked(friction2)),
 );
+log("others disabled when none selected", await page.isDisabled(friction1));
 
 await page.uncheck(frictionNone);
 await page.check(friction1);
@@ -218,17 +261,21 @@ page.on("request", (req) => {
   if (!req.url().startsWith(base)) requests.push(req.url());
 });
 
-const popupPromise = page.waitForEvent("popup", { timeout: 5000 }).catch(() => null);
+const popupPromise = page.waitForEvent("popup", { timeout: 1500 }).catch(() => null);
 await page.click("#research-submit");
 const popup = await popupPromise;
-log("demo popup", !!popup, popup ? popup.url() : "none");
+log("no demo popup", !popup, popup ? popup.url() : "none");
 if (popup) await popup.close();
 log("page still mounted", await page.evaluate(() => !!document.getElementById("research-form")));
-log(
-  "no remote survey submission",
-  requests.every((url) => /intake-app-dun\.vercel\.app\/demo/.test(url)),
-  requests.join(", "),
-);
+log("no remote survey submission", requests.length === 0, requests.join(", "));
+
+await page.waitForFunction(() => {
+  const el = document.getElementById("full-fictional-workspace");
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.top < window.innerHeight && rect.bottom > 0;
+});
+log("copy scrolls to full workspace", true);
 
 const clip = await page.evaluate(async () => navigator.clipboard.readText());
 log("clipboard title", clip.startsWith("LawIntake workflow pulse check"), clip.split("\n")[0]);
@@ -243,18 +290,21 @@ log("clipboard comment", /Hardest to see or chase: Clearer next-action ownership
 log("clipboard contact", /Contact: https:\/\/linkedin.com\/in\/example/.test(clip));
 log(
   "notice updated",
-  /copied to the clipboard/i.test((await page.locator("#research-submit-notice").textContent()) || "") &&
-    /not sent to LawIntake automatically/i.test(
-      (await page.locator("#research-submit-notice").textContent()) || "",
-    ),
+  /copied on this device/i.test((await page.locator("#research-submit-notice").textContent()) || ""),
 );
+
+await page.locator('a.button[href="#research-pulse-check"]').last().click();
+await page.waitForFunction(() => {
+  const el = document.getElementById("research-pulse-check");
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.top < window.innerHeight && rect.bottom > 0;
+});
+log("final CTA scrolls to survey", true);
 
 await page.check('input[name="open_to_conversation"][value="Not right now"]');
 log("contact wrap hidden again", await page.isHidden("#research-contact-wrap"));
-const popupPromise2 = page.waitForEvent("popup", { timeout: 5000 }).catch(() => null);
 await page.click("#research-submit");
-const popup2 = await popupPromise2;
-if (popup2) await popup2.close();
 const clip2 = await page.evaluate(async () => navigator.clipboard.readText());
 log(
   "clipboard excludes contact when Not right now",
@@ -267,10 +317,7 @@ await page.evaluate(() => {
     el.checked = false;
   });
 });
-const popupPromise3 = page.waitForEvent("popup", { timeout: 5000 }).catch(() => null);
 await page.click("#research-submit");
-const popup3 = await popupPromise3;
-if (popup3) await popup3.close();
 const clip3 = await page.evaluate(async () => navigator.clipboard.readText());
 log(
   "conversation optional omitted from clipboard",
@@ -290,6 +337,15 @@ const canScroll = await mpage
   .first()
   .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
 log("mobile table scrollable", canScroll);
+
+await mpage.goto(base + "/product/sample-workspace/workspace/", { waitUntil: "domcontentloaded" });
+await mpage.waitForURL(/sample-workspace\/?(#|$)/);
+log(
+  "workspace route redirects to same page",
+  /sample-workspace\/?(#full-fictional-workspace)?/.test(mpage.url()),
+  mpage.url(),
+);
+
 await mobile.close();
 await browser.close();
 

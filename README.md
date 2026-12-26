@@ -8,6 +8,10 @@ Next.js application.
 [Live application](https://intake-app-dun.vercel.app/) ·
 [Interactive demo](https://intake-app-dun.vercel.app/demo)
 
+The interactive demo is the unauthenticated browser sandbox at **`/demo`** (no login, fictional
+data in the browser). See [`docs/public-demo-sandbox.md`](docs/public-demo-sandbox.md). A legacy
+Supabase `is_demo_firm` tenant is quarantined and is not the public prospect path.
+
 ## Local development
 
 Install dependencies and start the development server:
@@ -29,6 +33,20 @@ npm run check:compliance
 
 Environment setup and database instructions are available in
 [`docs/dev-setup.md`](docs/dev-setup.md).
+
+### Dev-only demo session
+
+Local development can start a demo staff session so **Assigned to me** works on `/demo`
+without signing in. Set this in `.env.local` and restart `npm run dev`:
+
+```bash
+ENABLE_DEV_DEMO_SESSION=true
+```
+
+The server checks the flag on every request to `GET /api/dev/demo-session`. The session
+signs the browser in as Emma Kline at Harbor Point Closings, P.A. Production builds ignore
+the flag, return 404 from that route, and leave **Assigned to me** disabled. Do not set
+`ENABLE_DEV_DEMO_SESSION` on Vercel production.
 
 ## GitHub Pages
 

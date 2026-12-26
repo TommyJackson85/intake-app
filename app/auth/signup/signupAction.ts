@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@/lib/database.types';
+import { isDevSignupAllowed } from '@/lib/env';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -58,6 +59,10 @@ export async function signUpAction(options: SignUpOptions) {
   
   if (!termsAccepted) {
     throw new Error('Terms acceptance is required');
+  }
+
+  if (asDeveloper && !isDevSignupAllowed()) {
+    throw new Error('Developer signup is disabled');
   }
   
   const supabase = await getServerSupabase();

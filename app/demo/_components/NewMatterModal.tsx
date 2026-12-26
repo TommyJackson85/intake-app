@@ -2,12 +2,19 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import type { DemoNewMatterInitialValues } from '@/lib/demo/demoIntakeFlow'
-import type { DemoMatter, DemoPartyType, DemoPropertyTaxIssue, DemoTransactionRole } from '@/lib/demo/types'
+import type { DemoMatter, DemoPartyType, DemoPropertyTaxIssue, DemoTransactionContext, DemoTransactionRole } from '@/lib/demo/types'
 import { useDemoStore } from '@/lib/demo/store'
 import { buildEngagementLetterDraftInput } from '@/lib/demo/demoDocument'
 import { resolveEngagementLetterPreview } from '@/lib/demo/engagementLetterPreview'
 import { isCondoDiligenceEligible } from '@/lib/demo/condoDiligence'
 import { propertyTaxIssueForIntakeSnapshot } from '@/lib/demo/propertyTaxIssue'
+import {
+  createEmptyTransactionContext,
+  inferTransactionContextClientRoleFromIntakeRole,
+  inferTransactionContextPropertyKindFromMatterPropertyType,
+  transactionContextForIntakeSnapshot,
+} from '@/lib/demo/transactionContext'
+import TransactionContextIntakeSection from '@/app/demo/_components/TransactionContextIntakeSection'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
 
 export function getNextDemoFileId(existingFileIds: string[]) {
@@ -91,6 +98,9 @@ export default function NewMatterModal({
   const [titleName, setTitleName] = useState('')
   const [buyerType, setBuyerType] = useState<DemoPartyType>('individual')
   const [propertyTaxIssue, setPropertyTaxIssue] = useState<DemoPropertyTaxIssue | undefined>(undefined)
+  const [transactionContext, setTransactionContext] = useState<DemoTransactionContext | undefined>(
+    undefined,
+  )
   const [activeTab, setActiveTab] = useState<'matter' | 'starter'>('matter')
   const [createEngagementLetterDraft, setCreateEngagementLetterDraft] = useState(true)
   const [engagementClientName, setEngagementClientName] = useState('')
@@ -111,7 +121,15 @@ export default function NewMatterModal({
     initialFocusSelector: '[data-new-matter-dialog-close]',
     closeOnEscape: true,
     restoreFocus: true,
+    // Overlay provides page-level scrolling; do not lock document body scroll.
+    lockBodyScroll: false,
   })
+
+  useEffect(() => {
+    if (!isOpen) return
+    const overlay = document.querySelector<HTMLElement>('[data-testid="demo-new-matter-overlay"]')
+    if (overlay) overlay.scrollTop = 0
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
@@ -138,6 +156,15 @@ export default function NewMatterModal({
       setTitleName(role === 'other' ? (initialValues.contactName ?? '') : '')
       setBuyerType(initialValues.buyerType ?? 'individual')
       setPropertyTaxIssue(initialValues.propertyTaxIssue)
+      setTransactionContext(
+        initialValues.transactionContext ??
+          createEmptyTransactionContext({
+            clientRole: inferTransactionContextClientRoleFromIntakeRole(role),
+            propertyKind: inferTransactionContextPropertyKindFromMatterPropertyType(
+              initialValues.propertyType,
+            ),
+          }),
+      )
       setEngagementClientName(initialValues.buyerName || '')
       setEngagementAttorneyName(defaultAttorneyName)
       setEngagementPropertyAddress(initialValues.propertyAddress || '')
@@ -170,6 +197,7 @@ export default function NewMatterModal({
     setTitleName('')
     setBuyerType('individual')
     setPropertyTaxIssue(undefined)
+    setTransactionContext(undefined)
     setEngagementClientName('')
     setEngagementAttorneyName(defaultAttorneyName)
     setEngagementPropertyAddress('')
@@ -259,6 +287,7 @@ export default function NewMatterModal({
         buyer_phone: buyerPhone,
         special_notes,
         propertyTaxIssue: propertyTaxIssueForIntakeSnapshot(propertyTaxIssue, propertyAddress),
+        transactionContext: transactionContextForIntakeSnapshot(transactionContext),
         onCreated: (info) => {
           if (createEngagementLetterDraft) {
             const uploadedByStaffId = staff[0]?.id ?? ''
@@ -294,26 +323,51 @@ export default function NewMatterModal({
   return (
     <div
       role="presentation"
+      data-testid="demo-new-matter-overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '18px',
         zIndex: 50,
+        overflowX: 'hidden',
+        overflowY: 'auto',
+        WebkitOverflowScrolling: 'touch',
       }}
     >
+      {/* Backdrop stays viewport-fixed while the overlay scrolls */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.45)',
+          pointerEvents: 'none',
+        }}
+      />
+      <div
+        role="presentation"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose()
+        }}
+        style={{
+          position: 'relative',
+          minHeight: '100%',
+          boxSizing: 'border-box',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          padding: '18px',
+        }}
+      >
       <div
         ref={newMatterDialogPanelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Create matter (demo)"
         tabIndex={-1}
+        data-testid="demo-new-matter-dialog"
         style={{
           width: '100%',
           maxWidth: '880px',
@@ -321,18 +375,17 @@ export default function NewMatterModal({
           borderRadius: '10px',
           border: '1px solid rgba(94,82,64,0.25)',
           boxShadow: '0 18px 40px rgba(0,0,0,0.25)',
-          overflow: 'hidden',
-          maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
           outline: 'none',
+          marginBottom: '18px',
         }}
       >
         <div style={{ padding: '18px 20px', borderBottom: '1px solid rgba(94,82,64,0.15)', display: 'flex', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#134252', marginBottom: '2px' }}>Create matter</div>
             <div style={{ color: '#627c71', fontSize: '13px' }}>
-              Demo only — creates a local in-memory matter record.
+              Demo only — creates a matter in this browser (localStorage).
               {initialValues ? ' — fields prefilled from intake (edit as needed).' : ''}
             </div>
           </div>
@@ -359,7 +412,8 @@ export default function NewMatterModal({
         </div>
 
 
-        <div style={{ padding: '18px 20px', overflowY: 'auto', flex: 1 }}>
+        {/* Body — natural height; page/overlay scroll only (no internal modal scrollbar) */}
+        <div style={{ padding: '18px 20px' }}>
           {saveError && (
             <div
               role="alert"
@@ -595,6 +649,12 @@ export default function NewMatterModal({
               </select>
             </div>
 
+            <TransactionContextIntakeSection
+              idPrefix="new-matter"
+              value={transactionContext}
+              onChange={setTransactionContext}
+            />
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', gridColumn: '1 / -1' }}>
               <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
                 Notes (from intake / internal) <span style={{ fontWeight: 500 }}>(optional)</span>
@@ -828,6 +888,7 @@ export default function NewMatterModal({
             {saving ? 'Saving…' : 'Create Matter (Demo)'}
           </button>
         </div>
+      </div>
       </div>
     </div>
   )

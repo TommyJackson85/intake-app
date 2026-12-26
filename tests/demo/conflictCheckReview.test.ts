@@ -12,6 +12,7 @@ import {
   getConflictCheckMemoHistoryItem,
   getIntakeConflictCheckMemoHistory,
   getMatterConflictCheckMemoHistory,
+  intakeConflictCheckAllowsWorkflow,
   isConflictCheckReviewMemoDocument,
   isGeneratedInternalConflictCheckMemo,
   listConflictCheckReviewMemoDocuments,
@@ -104,6 +105,8 @@ describe('conflictCheckReview', () => {
       intake: {
         ...base.intake,
         clientName: 'Unique Person',
+        clientEmail: 'unique.person@example.com',
+        clientPhone: '(407) 555-0188',
         propertyAddress: '999 Nowhere Rd, Orlando, FL 32801',
       },
     })
@@ -449,6 +452,14 @@ describe('conflictCheckReview', () => {
       deletedAt: null,
       generatedInternalSummary: snapshot!.documentInput.generatedInternalSummary,
     } as DemoDocument)).toBe(true)
+  })
+
+  it('allows Open as matter and Create client record only after a clear conflict check', () => {
+    expect(intakeConflictCheckAllowsWorkflow(undefined)).toBe(false)
+    expect(intakeConflictCheckAllowsWorkflow('pending')).toBe(false)
+    expect(intakeConflictCheckAllowsWorkflow('flagged')).toBe(false)
+    expect(intakeConflictCheckAllowsWorkflow('clear')).toBe(true)
+    expect(intakeConflictCheckAllowsWorkflow('confirmed_no_conflict')).toBe(true)
   })
 
 })

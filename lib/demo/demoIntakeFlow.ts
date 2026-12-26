@@ -7,11 +7,13 @@ import type {
   DemoIntakeSnapshot,
   DemoPartyType,
   DemoPropertyTaxIssue,
+  DemoTransactionContext,
   DemoTransactionRole,
 } from '@/lib/demo/types'
 import type { AddDemoDocumentInput } from '@/lib/demo/demoDocument'
 import { buildEngagementLetterDraftInput } from '@/lib/demo/demoDocument'
 import { propertyTaxIssueForIntakeSnapshot } from '@/lib/demo/propertyTaxIssue'
+import { transactionContextForIntakeSnapshot } from '@/lib/demo/transactionContext'
 
 /** Labels for client + lawyer intake UIs */
 export const DEMO_TRANSACTION_ROLE_OPTIONS: { value: DemoTransactionRole; label: string }[] = [
@@ -29,6 +31,21 @@ export const DEMO_BUYER_TYPE_OPTIONS: { value: DemoPartyType; label: string }[] 
 /** Prefer submitted intake when present */
 export function effectiveIntakeSnapshot(lead: DemoIntakeLead): DemoIntakeSnapshot {
   return lead.submittedIntake ?? lead.intake
+}
+
+/** Stored leads win on id collision; seed fills any intake leads missing from storage. */
+export function mergeStoredIntakeLeadsWithSeed(
+  stored: DemoIntakeLead[],
+  seed: DemoIntakeLead[],
+): DemoIntakeLead[] {
+  const map = new Map<string, DemoIntakeLead>()
+  for (const lead of seed) {
+    if (lead != null && typeof lead.id === 'string') map.set(lead.id, lead)
+  }
+  for (const lead of stored) {
+    if (lead != null && typeof lead.id === 'string') map.set(lead.id, lead)
+  }
+  return Array.from(map.values())
 }
 
 /** Values for the demo  modal (all editable by the lawyer) */
@@ -59,6 +76,8 @@ export type DemoNewMatterInitialValues = {
    * Omitted when non-Florida, involvement No, or inactive.
    */
   propertyTaxIssue?: DemoPropertyTaxIssue
+  /** Optional operational triage classification from intake. */
+  transactionContext?: DemoTransactionContext
 }
 
 const DEFAULT_MATTER: Omit<DemoNewMatterInitialValues, never> = {
@@ -119,6 +138,7 @@ export function mapIntakeLeadToNewMatterInitialValues(lead: DemoIntakeLead): Dem
     contactName: role === 'other' ? clientName : '',
     buyerType: buyerSide ? s.buyerType : undefined,
     propertyTaxIssue: propertyTaxIssueForIntakeSnapshot(s.propertyTaxIssue, s.propertyAddress),
+    transactionContext: transactionContextForIntakeSnapshot(s.transactionContext),
   }
 }
 

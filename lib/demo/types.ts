@@ -4,6 +4,11 @@
  * (mixed casing, multiple status concepts, split FinCEN storage, etc.); this file remains the
  * authoritative TypeScript shape for browser-backed demo state. Do not treat `types/database.ts` as parallel truth.
  */
+import type { DemoMatterStatus } from './matterStatus'
+
+export type { DemoMatterStatus } from './matterStatus'
+export type { MatterStage } from '@/lib/status'
+
 export type MatterMilestoneStatus =
   | 'instruction_received' | 'aml_checks_started' | 'aml_checks_complete'
   | 'title_search_started' | 'title_search_complete' | 'contracts_received'
@@ -52,13 +57,6 @@ export type DemoStaffProfile = {
   role: string
   email: string
 }
-
-export type DemoMatterStatus =
-  | 'Intake'
-  | 'Title Search'
-  | 'Cleared to Close'
-  | 'Scheduled for Closing'
-  | 'Closed/Post-Closing'
 
 export type FinCENReportStatus = 'not_started' | 'in_progress' | 'ready'
 
@@ -306,6 +304,19 @@ export type DemoPropertyTaxIssue = {
   internalNotes: string
 }
 
+/** Whether the seller lives in the property. Absent on older matters means unknown. */
+export type DemoSellerOccupancy = 'owner_occupied' | 'non_owner_occupied' | 'unknown'
+
+/** Purchase-contract form recorded on the matter. Absent on older matters means not recorded. */
+export type DemoContractFormVersion =
+  | 'unknown'
+  | 'fr_bar_7x_rev_2_26'
+  | 'fr_bar_asis_7x_rev_2_26'
+  | 'fr_bar_8_rev_12_26'
+  | 'fr_bar_asis_8_rev_12_26'
+  | 'vac_15'
+  | 'vac_16'
+
 export type DemoMatter = {
   id: string
   file_id: string
@@ -351,6 +362,48 @@ export type DemoMatter = {
    * Absent on older persisted matters — normalize before use.
    */
   propertyTaxIssue?: DemoPropertyTaxIssue
+  /**
+   * Optional operational triage classification (additive).
+   * Distinct from free-text `matter_type`, intake `transactionRole`, and `property.property_type`.
+   * Absent on older persisted matters — normalize before use.
+   */
+  transactionContext?: DemoTransactionContext
+  /**
+   * Staff record that wire instructions were verified by calling a known phone number.
+   * Absent on older persisted matters. Cleared-to-close readiness stays blocked until both are set.
+   */
+  wireInstructionPhoneVerifiedAt?: string | null
+  wireInstructionPhoneVerifiedByStaffId?: string | null
+  /**
+   * Seller occupancy for identity-check routing.
+   * Absent on older persisted matters and treated as unknown.
+   */
+  sellerOccupancy?: DemoSellerOccupancy | null
+  /**
+   * Staff record that seller identity was checked for vacant land or a non-owner-occupied seller.
+   * Absent on older persisted matters. Do not store an SSN, ITIN, or tax ID here.
+   */
+  sellerIdentityCheckedAt?: string | null
+  sellerIdentityCheckedByStaffId?: string | null
+  /**
+   * Staff record that the seller payoff was sent, with the sent date and staff initial.
+   * Absent on older persisted matters. Separate from the checklist task that requests the payoff.
+   */
+  payoffSentDate?: string | null
+  payoffSentByStaffId?: string | null
+  payoffSentByInitial?: string | null
+  /**
+   * Staff record that the mortgage was recorded, with the recording date and staff initial.
+   * Absent on older persisted matters. Separate from the checklist task that records the deed and mortgage.
+   */
+  mortgageRecordedDate?: string | null
+  mortgageRecordedByStaffId?: string | null
+  mortgageRecordedByInitial?: string | null
+  /**
+   * Purchase-contract form version read from the executed contract footer.
+   * Absent on older persisted matters. Do not rewrite a signed contract onto a later form.
+   */
+  contractFormVersion?: DemoContractFormVersion | null
 
   key_dates: {
     effective_date: string
@@ -813,6 +866,82 @@ export type DemoIntakeSnapshot = {
    * Absent on older intake snapshots — normalize before use.
    */
   propertyTaxIssue?: DemoPropertyTaxIssue
+  /**
+   * Optional answers to client-safe intake follow-up questions.
+   * Absent on older intake snapshots.
+   */
+  followUpAnswers?: Record<string, string>
+  /**
+   * Optional operational triage classification (additive).
+   * Absent on older intake snapshots — normalize before use.
+   */
+  transactionContext?: DemoTransactionContext
+}
+
+/** Operational workflow classification — not a legal determination. */
+export type DemoTransactionContextMatterKind =
+  | 'purchase'
+  | 'sale'
+  | 'refinance'
+  | 'condo_transaction'
+  | 'landlord_tenant'
+  | 'title_ownership'
+  | 'probate_property'
+  | 'property_dispute'
+  | 'other'
+
+/** Client/party role for triage — distinct from intake `DemoTransactionRole`. */
+export type DemoTransactionContextClientRole =
+  | 'buyer'
+  | 'seller'
+  | 'owner'
+  | 'tenant'
+  | 'landlord'
+  | 'association'
+  | 'agent_broker'
+  | 'entity_representative'
+  | 'other'
+
+/** Property classification for triage — distinct from `property.property_type` labels. */
+export type DemoTransactionContextPropertyKind =
+  | 'condominium'
+  | 'single_family'
+  | 'townhome'
+  | 'cooperative'
+  | 'commercial'
+  | 'vacant_land'
+  | 'other'
+
+export type DemoTransactionContextStage =
+  | 'enquiry'
+  | 'under_contract'
+  | 'diligence'
+  | 'pre_closing'
+  | 'closing'
+  | 'post_closing'
+  | 'dispute_review'
+
+export type DemoTransactionContextPrimaryConcern =
+  | 'deadline'
+  | 'title'
+  | 'hoa_condo_documents'
+  | 'condition_disclosure'
+  | 'compliance'
+  | 'financing'
+  | 'other'
+
+/**
+ * Lightweight matter triage facts for staff workflow routing.
+ * Does not determine liability, compliance, or eligibility.
+ */
+export type DemoTransactionContext = {
+  matterKind: DemoTransactionContextMatterKind | ''
+  clientRole: DemoTransactionContextClientRole | ''
+  propertyKind: DemoTransactionContextPropertyKind | ''
+  transactionStage: DemoTransactionContextStage | ''
+  primaryConcern: DemoTransactionContextPrimaryConcern | ''
+  /** Optional short factual notes — no legal conclusions. */
+  notes: string
 }
 
 export type DemoConflictCheckStatus = 'pending' | 'clear' | 'flagged' | 'confirmed_no_conflict'
@@ -1135,8 +1264,3 @@ export type DemoPostClosingUndertakingsReview = {
   reviewedAt?: string | null
   undertakings?: DemoPostClosingUndertaking[]
 }
-
-/** @deprecated Prefer DemoPostClosingUndertakingsReview. */
-export type DemoPostClosingUndertakings = DemoPostClosingUndertakingsReview
-/** @deprecated Prefer DemoPostClosingUndertaking. */
-export type DemoPostClosingUndertakingItem = DemoPostClosingUndertaking

@@ -1,5 +1,15 @@
 {
   "extends": "next/core-web-vitals",
+  "ignorePatterns": [
+    "playwright-report",
+    "test-results",
+    "zap-reports",
+    "ci-reports",
+    "coverage",
+    ".next",
+    "out",
+    "dist-scripts"
+  ],
   "rules": {
     "react/no-unescaped-entities": "off",
     "@next/next/no-html-link-for-pages": "off"
