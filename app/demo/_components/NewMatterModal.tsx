@@ -246,6 +246,8 @@ export default function NewMatterModal({
         buyerEmail,
         buyerPhone,
         purchasePrice,
+        matterType,
+        transactionType,
         transactionRole: intakeTransactionRole,
         titleName,
       }),
@@ -257,12 +259,14 @@ export default function NewMatterModal({
     closingDate,
     county,
     intakeTransactionRole,
+    matterType,
     isOpen,
     propertyAddress,
     purchasePrice,
     sellerName,
     showErrors,
     titleName,
+    transactionType,
   ])
 
   if (!isOpen) return null
@@ -305,6 +309,8 @@ export default function NewMatterModal({
     buyerEmail,
     buyerPhone,
     purchasePrice,
+    matterType,
+    transactionType,
     transactionRole: intakeTransactionRole,
     titleName,
   })
@@ -544,7 +550,16 @@ export default function NewMatterModal({
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Matter type</label>
-              <select value={matterType} onChange={(e) => setMatterType(e.target.value)} style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}>
+              <select
+                value={matterType}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setMatterType(next)
+                  if (next === 'Refinance') setTransactionType('Refinance')
+                  else if (transactionType === 'Refinance') setTransactionType('Purchase')
+                }}
+                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+              >
                 <option>Financed Residential Purchase</option>
                 <option>Cash Residential Purchase</option>
                 <option>Residential Purchase - New File</option>
@@ -819,17 +834,29 @@ export default function NewMatterModal({
             ) : null}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Transaction type</label>
+              <label htmlFor="new-matter-transaction-type" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Transaction type</label>
               <select
+                id="new-matter-transaction-type"
                 value={transactionType}
                 onChange={(e) => setTransactionType(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                aria-invalid={errorFor('transactionType') ? true : undefined}
+                aria-describedby={errorFor('transactionType') ? 'new-matter-transaction-type-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('transactionType') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               >
                 <option>Purchase</option>
                 <option>Sale</option>
                 <option>Refinance</option>
                 <option>Both</option>
               </select>
+              {errorFor('transactionType') ? (
+                <div id="new-matter-transaction-type-error" data-testid="demo-new-matter-error-transactionType" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('transactionType')}
+                </div>
+              ) : null}
             </div>
 
             <TransactionContextIntakeSection

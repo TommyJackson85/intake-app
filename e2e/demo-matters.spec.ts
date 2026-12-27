@@ -127,6 +127,32 @@ test.describe('Demo matters journey', () => {
     await expect(page.getByTestId('demo-matters-row-FL-2026-010')).toBeVisible()
   })
 
+  test('blocks a refinance matter saved with a purchase transaction type', async ({ page }) => {
+    await page.goto('/demo/matters')
+    await expect(page.getByTestId('demo-matters-page')).toBeVisible()
+    await page.getByRole('button', { name: 'Create new matter' }).click()
+    const dialog = page.getByTestId('demo-new-matter-dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.locator('#new-matter-property-address').fill('500 Refinance Align Ave, Miami, FL 33101')
+    await dialog.locator('#new-matter-county').fill('Miami-Dade')
+    await dialog.locator('#new-matter-closing-date').fill('2027-03-15')
+    await dialog.locator('#new-matter-buyer-name').fill('Refinance Buyer')
+    await dialog.locator('#new-matter-seller-name').fill('Refinance Seller')
+    await dialog.locator('label').filter({ hasText: /^Matter type$/ }).locator('xpath=following-sibling::select').selectOption('Refinance')
+    await expect(dialog.locator('#new-matter-transaction-type')).toHaveValue('Refinance')
+    await dialog.locator('#new-matter-transaction-type').selectOption('Purchase')
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('demo-new-matter-error-transactionType')).toHaveText(
+      'Refinance matters must use the Refinance transaction type.',
+    )
+    await dialog.locator('#new-matter-transaction-type').selectOption('Refinance')
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toHaveCount(0)
+    await page.getByTestId('demo-matters-search').fill('FL-2026-010')
+    await expect(page.getByTestId('demo-matters-row-FL-2026-010')).toBeVisible()
+  })
+
   test('opens a browser-created matter detail URL from the store', async ({ page }) => {
     await page.goto('/demo/matters')
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()

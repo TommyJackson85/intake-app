@@ -15,6 +15,7 @@ export type DemoNewMatterField =
   | 'buyerEmail'
   | 'buyerPhone'
   | 'purchasePrice'
+  | 'transactionType'
 
 export type DemoNewMatterFieldErrors = Partial<Record<DemoNewMatterField, string>>
 
@@ -27,8 +28,14 @@ export type DemoNewMatterValidationInput = {
   buyerEmail: string
   buyerPhone: string
   purchasePrice: number
+  matterType?: string
+  transactionType?: string
   transactionRole?: DemoTransactionRole | null
   titleName?: string
+}
+
+function isRefinanceMatterType(matterType: string | undefined): boolean {
+  return (matterType ?? '').toLowerCase().includes('refinance')
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -80,6 +87,13 @@ export function validateDemoNewMatter(input: DemoNewMatterValidationInput): Demo
   }
   if (!Number.isFinite(input.purchasePrice) || input.purchasePrice < 0) {
     errors.purchasePrice = 'Enter a purchase price of 0 or more.'
+  }
+
+  const transactionType = (input.transactionType ?? '').trim()
+  if (isRefinanceMatterType(input.matterType) && transactionType !== 'Refinance') {
+    errors.transactionType = 'Refinance matters must use the Refinance transaction type.'
+  } else if (!isRefinanceMatterType(input.matterType) && transactionType === 'Refinance') {
+    errors.transactionType = 'Refinance transaction type requires a Refinance matter type.'
   }
 
   return errors
