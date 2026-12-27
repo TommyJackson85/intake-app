@@ -28,17 +28,14 @@ async function archiveSeedMatter(page: Page) {
   await expect(page.getByTestId('demo-confirm-dialog')).toBeVisible()
   await page.getByRole('button', { name: 'Archive matter' }).click()
   await expect(page.getByTestId(`demo-matters-row-${FILE_ID}`)).toHaveCount(0)
-  await expect
-    .poll(async () =>
-      page.evaluate(() => {
-        const raw = localStorage.getItem('lawintake-demo-matters-v1')
-        if (!raw) return ''
-        const parsed = JSON.parse(raw) as { data?: Array<{ id?: string; deletedAt?: string | null }> }
-        const rows = Array.isArray(parsed.data) ? parsed.data : []
-        return rows.find((row) => row.id === 'matter-001')?.deletedAt ?? ''
-      }),
-    )
-    .not.toBe('')
+  const deletedAt = await page.evaluate(() => {
+    const raw = localStorage.getItem('lawintake-demo-matters-v1')
+    if (!raw) return ''
+    const parsed = JSON.parse(raw) as { data?: Array<{ id?: string; deletedAt?: string | null }> }
+    const rows = Array.isArray(parsed.data) ? parsed.data : []
+    return rows.find((row) => row.id === 'matter-001')?.deletedAt ?? ''
+  })
+  expect(deletedAt).not.toBe('')
 }
 
 test.describe('Demo archived matter labels', () => {
@@ -62,6 +59,8 @@ test.describe('Demo archived matter labels', () => {
 
   test('an archived matter deep link shows the file id and archive recovery', async ({ page }) => {
     await archiveSeedMatter(page)
+    await page.reload()
+    await expect(page.getByTestId(`demo-matters-row-${FILE_ID}`)).toHaveCount(0)
 
     await page.goto(`/demo/matters?matter=${FILE_ID}`)
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()
