@@ -28,7 +28,7 @@ test.describe('Public marketing and legal pages', () => {
     await page.goto('/portal-agreement')
     await expect(page.getByRole('heading', { name: 'Client Portal Agreement' })).toBeVisible()
     await expect(page.getByText('Last updated: February 16, 2026')).toBeVisible()
-    await page.getByRole('link', { name: 'Privacy Policy' }).click()
+    await page.getByRole('paragraph').filter({ hasText: 'Your data is handled in line' }).getByRole('link', { name: 'Privacy Policy' }).click()
     await expect(page.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible()
   })
 })
