@@ -52,6 +52,7 @@ type Props = {
   matterCounty?: string
   idPrefix: string
   readOnly?: boolean
+  taxYearError?: string | null
 }
 
 const labelStyle: CSSProperties = {
@@ -199,6 +200,7 @@ export default function PropertyTaxIntakeSection({
   matterCounty = '',
   idPrefix,
   readOnly = false,
+  taxYearError = null,
 }: Props) {
   if (!shouldShowPropertyTaxIntakeSection(propertyAddress)) return null
 
@@ -410,8 +412,24 @@ export default function PropertyTaxIntakeSection({
                   onChange={(e) =>
                     emit(patchPropertyTaxAssessmentBranch(issue, { taxYear: e.target.value }))
                   }
-                  style={{ ...fieldStyle, background: readOnly ? '#f4f4f0' : 'white' }}
+                  aria-invalid={taxYearError ? true : undefined}
+                  aria-describedby={taxYearError ? `${idPrefix}-ptx-tax-year-error` : undefined}
+                  style={{
+                    ...fieldStyle,
+                    background: readOnly ? '#f4f4f0' : 'white',
+                    border: taxYearError ? '1px solid #b42318' : fieldStyle.border,
+                  }}
                 />
+                {taxYearError ? (
+                  <div
+                    id={`${idPrefix}-ptx-tax-year-error`}
+                    data-testid={`${idPrefix}-ptx-tax-year-error`}
+                    role="alert"
+                    style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                  >
+                    {taxYearError}
+                  </div>
+                ) : null}
                 <div style={{ marginTop: 4, fontSize: 12, color: '#627c71', lineHeight: 1.4 }}>
                   Optional — enter the tax year shown on the notice or correspondence. Information is
                   collected for staff or lawyer review. Dates and requirements should be verified before

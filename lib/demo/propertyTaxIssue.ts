@@ -385,6 +385,23 @@ export function shouldShowPropertyTaxIntakeSection(propertyAddress: string): boo
   return isFloridaPropertyAddress(propertyAddress)
 }
 
+const FOUR_DIGIT_TAX_YEAR = /^\d{4}$/
+
+/** Blank is allowed. A saved year must be exactly four digits. */
+export function propertyTaxTaxYearError(
+  issue: DemoPropertyTaxIssue | null | undefined,
+  propertyAddress?: string,
+): string | null {
+  if (propertyAddress !== undefined && !shouldShowPropertyTaxIntakeSection(propertyAddress)) return null
+  const normalized = normalizePropertyTaxIssue(issue)
+  if (!isPropertyTaxBranchActive(normalized)) return null
+  if (!normalized.kinds.includes('assessment_vab')) return null
+  const taxYear = normalized.byKind.assessment_vab?.taxYear.trim() ?? ''
+  if (!taxYear) return null
+  if (!FOUR_DIGIT_TAX_YEAR.test(taxYear)) return 'Enter a four-digit tax year.'
+  return null
+}
+
 /**
  * Set parent Yes / No / Unknown. No clears kinds/byKind and deactivates the branch.
  * Yes/Unknown keep existing kinds when present; Unknown does not force a kind.
