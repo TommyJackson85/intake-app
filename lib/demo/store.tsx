@@ -659,6 +659,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   // Matters + FinCEN cert requests hydrate from localStorage; seed fills missing ids on first load.
   const [state, setState] = useState(createInitialDemoRuntimeState)
   const [demoEpoch, setDemoEpoch] = useState(0)
+  // Persist only after the first storage read, so a mount write cannot replace saved demo data with seed fixtures.
+  const [storageReady, setStorageReady] = useState(false)
 
   useEffect(() => {
     try {
@@ -723,8 +725,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         !rawCondoDiligenceActivities &&
         !rawClients &&
         !rawCalendarEvents
-      )
+      ) {
+        setStorageReady(true)
         return
+      }
       setState((prev) => {
         let matters = prev.matters
         if (rawMatters) {
@@ -865,107 +869,89 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* ignore — keep seed; never blank the demo */
     }
+    setStorageReady(true)
   }, [])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoMatters(state.matters)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.matters])
+    if (!storageReady) return
+    try {
+      persistDemoMatters(state.matters)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.matters])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoDocuments(state.documents)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.documents])
+    if (!storageReady) return
+    try {
+      persistDemoDocuments(state.documents)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.documents])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoDocumentRequests(state.documentRequests)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.documentRequests])
+    if (!storageReady) return
+    try {
+      persistDemoDocumentRequests(state.documentRequests)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.documentRequests])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoCondoDiligence(state.condoDiligenceByMatterId)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.condoDiligenceByMatterId])
+    if (!storageReady) return
+    try {
+      persistDemoCondoDiligence(state.condoDiligenceByMatterId)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.condoDiligenceByMatterId])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoPostClosingUndertakingsReview(state.postClosingUndertakingsByMatterId)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.postClosingUndertakingsByMatterId])
-
+    if (!storageReady) return
+    try {
+      persistDemoPostClosingUndertakingsReview(state.postClosingUndertakingsByMatterId)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.postClosingUndertakingsByMatterId])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoMatterReviewTasks(state.matterReviewTasks)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.matterReviewTasks])
+    if (!storageReady) return
+    try {
+      persistDemoMatterReviewTasks(state.matterReviewTasks)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.matterReviewTasks])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoCondoDiligenceActivities(state.condoDiligenceActivities)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.condoDiligenceActivities])
+    if (!storageReady) return
+    try {
+      persistDemoCondoDiligenceActivities(state.condoDiligenceActivities)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.condoDiligenceActivities])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoClients(state.clients)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.clients])
+    if (!storageReady) return
+    try {
+      persistDemoClients(state.clients)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.clients])
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        persistDemoCalendarEvents(state.calendarEvents)
-      } catch {
-        /* ignore */
-      }
-    }, 250)
-    return () => window.clearTimeout(t)
-  }, [state.calendarEvents])
+    if (!storageReady) return
+    try {
+      persistDemoCalendarEvents(state.calendarEvents)
+    } catch {
+      /* ignore */
+    }
+  }, [storageReady, state.calendarEvents])
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -1031,7 +1017,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ) as DemoDocument[]
       setState((prev) => ({
         ...prev,
-        documents: mergeStoredDocumentsWithSeed(sanitized, prev.documents),
+        documents: mergeStoredDocumentsWithSeed(sanitized, demoSeedData.documents),
       }))
     }
     window.addEventListener('storage', onStorage)
@@ -1048,7 +1034,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         .map(withCoercedDocumentRequestStatus) as DemoDocumentRequest[]
       setState((prev) => ({
         ...prev,
-        documentRequests: mergeStoredDocumentRequestsWithSeed(sanitized, prev.documentRequests),
+        documentRequests: mergeStoredDocumentRequestsWithSeed(sanitized, demoSeedData.documentRequests),
       }))
     }
     window.addEventListener('storage', onStorage)
@@ -1062,7 +1048,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!storedMap) return
       setState((prev) => ({
         ...prev,
-        condoDiligenceByMatterId: { ...prev.condoDiligenceByMatterId, ...storedMap },
+        condoDiligenceByMatterId: storedMap,
       }))
     }
     window.addEventListener('storage', onStorage)
@@ -1093,7 +1079,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       }
       setState((prev) => ({
         ...prev,
-        postClosingUndertakingsByMatterId: { ...prev.postClosingUndertakingsByMatterId, ...next },
+        postClosingUndertakingsByMatterId: next,
       }))
     }
     window.addEventListener('storage', onStorage)
@@ -1121,7 +1107,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         (c): c is DemoClient => c != null && typeof c.id === 'string',
       ) as DemoClient[]
       setState((prev) => {
-        const merged = mergeStoredClientsWithSeed(stored, prev.clients)
+        const merged = mergeStoredClientsWithSeed(stored, demoSeedData.clients)
         const clients = reconcileDemoClientsWithMatters(merged, prev.matters)
         return {
           ...prev,
@@ -1143,7 +1129,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         (row): row is DemoCalendarEvent => row != null && typeof row.id === 'string',
       ) as DemoCalendarEvent[]
       setState((prev) => {
-        const merged = mergeStoredCalendarEventsWithSeed(stored, prev.calendarEvents).map((event) =>
+        const merged = mergeStoredCalendarEventsWithSeed(stored, demoSeedData.calendarEvents).map((event) =>
           refreshStaleSeedDates(
             event,
             demoSeedData.calendarEvents.find((seed) => seed.id === event.id),
