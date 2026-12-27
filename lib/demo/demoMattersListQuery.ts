@@ -100,6 +100,23 @@ export function matterMatchesDemoMattersSearch(
   }
 }
 
+/** Empty-list copy for the matters page. Condo-review-only empty results get their own message. */
+export function demoMattersListEmptyMessage(input: {
+  openMatterCount: number
+  totalCount: number
+  filters: DemoMattersListFilters
+}): string | null {
+  if (input.openMatterCount === 0) return 'No open matters.'
+  if (input.totalCount > 0) return null
+  const search = normalizeDemoMattersSearchQuery(input.filters.search)
+  const owner = normalizeDemoMattersSearchQuery(input.filters.owner)
+  const otherFilters = Boolean(search || input.filters.status || input.filters.propertyType || owner)
+  if (input.filters.openCondoReviewTasksOnly && !otherFilters) {
+    return 'No matters with open condo review tasks.'
+  }
+  return 'No matters match your search or filters.'
+}
+
 export function demoMattersListHasActiveFilters(filters: DemoMattersListFilters): boolean {
   return Boolean(
     normalizeDemoMattersSearchQuery(filters.search) ||
