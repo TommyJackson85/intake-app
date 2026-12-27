@@ -67,6 +67,11 @@ test.describe('Demo seller identity check', () => {
     const dialog = page.getByTestId('demo-new-matter-dialog')
     await expect(dialog).toBeVisible()
     await dialog.locator('label', { hasText: 'Property type' }).locator('xpath=following-sibling::select').selectOption('Land')
+    await dialog.locator('#new-matter-property-address').fill('200 Vacant Land Rd, Ocala, FL 34470')
+    await dialog.locator('#new-matter-county').fill('Marion')
+    await dialog.locator('#new-matter-closing-date').fill('2027-04-20')
+    await dialog.locator('#new-matter-buyer-name').fill('Land Buyer')
+    await dialog.locator('#new-matter-seller-name').fill('Land Seller')
     await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
     await expect(dialog).toHaveCount(0)
     await expect

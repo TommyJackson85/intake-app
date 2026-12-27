@@ -56,6 +56,11 @@ test.describe('Demo contract form version', () => {
     await page.getByRole('button', { name: 'Create new matter' }).click()
     const dialog = page.getByTestId('demo-new-matter-dialog')
     await expect(dialog).toBeVisible()
+    await dialog.locator('#new-matter-property-address').fill('100 Demo Create Ave, Orlando, FL 32801')
+    await dialog.locator('#new-matter-county').fill('Orange')
+    await dialog.locator('#new-matter-closing-date').fill('2027-03-15')
+    await dialog.locator('#new-matter-buyer-name').fill('Demo Buyer')
+    await dialog.locator('#new-matter-seller-name').fill('Demo Seller')
     await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
     await expect(dialog).toHaveCount(0)
     await expect

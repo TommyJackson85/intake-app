@@ -86,12 +86,58 @@ test.describe('Demo matters journey', () => {
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()
   })
 
+  test('blocks creating a matter until required fields and contact values are valid', async ({ page }) => {
+    await page.goto('/demo/matters')
+    await expect(page.getByTestId('demo-matters-page')).toBeVisible()
+    await page.getByRole('button', { name: 'Create new matter' }).click()
+    const dialog = page.getByTestId('demo-new-matter-dialog')
+    await expect(dialog).toBeVisible()
+
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('demo-new-matter-error-propertyAddress')).toHaveText('Enter the property address.')
+    await expect(page.getByTestId('demo-new-matter-error-county')).toHaveText('Enter the county.')
+    await expect(page.getByTestId('demo-new-matter-error-closingDate')).toHaveText('Enter the closing date.')
+    await expect(page.getByTestId('demo-new-matter-error-party')).toHaveText(
+      'Enter a buyer name, a seller name, or the other contact name.',
+    )
+
+    await dialog.locator('#new-matter-property-address').fill('100 Demo Create Ave, Orlando, FL 32801')
+    await dialog.locator('#new-matter-county').fill('Orange')
+    await dialog.locator('#new-matter-closing-date').fill('2027-03-15')
+    await dialog.locator('#new-matter-buyer-name').fill('Demo Buyer')
+    await dialog.locator('#new-matter-seller-name').fill('Demo Seller')
+    await dialog.locator('#new-matter-buyer-email').fill('not-an-email')
+    await dialog.locator('#new-matter-buyer-phone').fill('123')
+    await dialog.locator('#new-matter-purchase-price').fill('-50')
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('demo-new-matter-error-buyerEmail')).toHaveText('Enter a valid buyer email address.')
+    await expect(page.getByTestId('demo-new-matter-error-buyerPhone')).toHaveText(
+      'Enter a buyer phone number with at least 10 digits.',
+    )
+    await expect(page.getByTestId('demo-new-matter-error-purchasePrice')).toHaveText('Enter a purchase price of 0 or more.')
+
+    await dialog.locator('#new-matter-buyer-email').fill('demo.buyer@example.com')
+    await dialog.locator('#new-matter-buyer-phone').fill('4075550100')
+    await dialog.locator('#new-matter-purchase-price').fill('350000')
+    await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
+    await expect(dialog).toHaveCount(0)
+    await page.getByTestId('demo-matters-search').fill('FL-2026-010')
+    await expect(page.getByTestId('demo-matters-row-FL-2026-010')).toBeVisible()
+  })
+
   test('opens a browser-created matter detail URL from the store', async ({ page }) => {
     await page.goto('/demo/matters')
     await expect(page.getByTestId('demo-matters-page')).toBeVisible()
     await page.getByRole('button', { name: 'Create new matter' }).click()
     const dialog = page.getByTestId('demo-new-matter-dialog')
     await expect(dialog).toBeVisible()
+    await dialog.locator('#new-matter-property-address').fill('100 Demo Create Ave, Orlando, FL 32801')
+    await dialog.locator('#new-matter-county').fill('Orange')
+    await dialog.locator('#new-matter-closing-date').fill('2027-03-15')
+    await dialog.locator('#new-matter-buyer-name').fill('Demo Buyer')
+    await dialog.locator('#new-matter-seller-name').fill('Demo Seller')
     await dialog.getByRole('button', { name: 'Create Matter (Demo)' }).click()
     await expect(dialog).toHaveCount(0)
     await page.getByTestId('demo-matters-search').fill('FL-2026-010')
