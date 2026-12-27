@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { generateCSRFToken, csrfCookieOptions } from '@/lib/csrf-protection';
+import { marketingStaticFolder, marketingStaticIndexPath } from '@/lib/marketingStaticPages';
 
 /**
  * Proxy handler to:
@@ -15,6 +16,21 @@ import { generateCSRFToken, csrfCookieOptions } from '@/lib/csrf-protection';
  * In Next.js 16+, use 'proxy' export instead of 'middleware'
  */
 export async function proxy(request: NextRequest) {
+  const marketingFolder = marketingStaticFolder(request.nextUrl.pathname);
+  if (marketingFolder) {
+    // Keep the trailing slash so the static pages' relative links resolve inside the folder.
+    if (!request.nextUrl.pathname.endsWith('/')) {
+      // NextResponse.redirect drops the trailing slash, which breaks the static pages' relative links.
+      const host = request.headers.get('host') ?? request.nextUrl.host;
+      const location = `${request.nextUrl.protocol}//${host}${marketingFolder}/${request.nextUrl.search}`;
+      return new NextResponse(null, { status: 308, headers: { Location: location } });
+    }
+    const indexPath = marketingStaticIndexPath(request.nextUrl.pathname);
+    if (indexPath) {
+      return NextResponse.rewrite(new URL(indexPath, request.url));
+    }
+  }
+
   const response = NextResponse.next();
 
   // ✅ Generate CSRF token for this request

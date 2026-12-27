@@ -42,6 +42,8 @@ const nextConfig = {
         },
       }
     : {
+        // Keep /insights/ and /product/sample-workspace/ intact so those static folders can be served.
+        skipTrailingSlashRedirect: true,
         images: {
           remotePatterns: [
             {

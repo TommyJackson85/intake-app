@@ -54,3 +54,13 @@ describe('privacy page date', () => {
     expect(screen.getByText('Last updated: February 16, 2026')).toBeInTheDocument()
   })
 })
+
+describe('terms and portal agreement dates', () => {
+  it('use a fixed last-updated date instead of today', () => {
+    for (const file of ['app/terms/page.tsx', 'app/portal-agreement/page.tsx']) {
+      const source = readFileSync(path.join(process.cwd(), file), 'utf8')
+      expect(source, file).toContain('Last updated: February 16, 2026')
+      expect(source, file).not.toContain('new Date()')
+    }
+  })
+})
