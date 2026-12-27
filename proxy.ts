@@ -20,9 +20,10 @@ export async function proxy(request: NextRequest) {
   if (marketingFolder) {
     // Keep the trailing slash so the static pages' relative links resolve inside the folder.
     if (!request.nextUrl.pathname.endsWith('/')) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = `${marketingFolder}/`;
-      return NextResponse.redirect(redirectUrl, 308);
+      // NextResponse.redirect drops the trailing slash, which breaks the static pages' relative links.
+      const host = request.headers.get('host') ?? request.nextUrl.host;
+      const location = `${request.nextUrl.protocol}//${host}${marketingFolder}/${request.nextUrl.search}`;
+      return new NextResponse(null, { status: 308, headers: { Location: location } });
     }
     const indexPath = marketingStaticIndexPath(request.nextUrl.pathname);
     if (indexPath) {
