@@ -16,6 +16,11 @@ import {
 } from '@/lib/demo/transactionContext'
 import TransactionContextIntakeSection from '@/app/demo/_components/TransactionContextIntakeSection'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
+import {
+  validateDemoNewMatter,
+  type DemoNewMatterField,
+  type DemoNewMatterFieldErrors,
+} from '@/lib/demo/demoMatterValidation'
 
 export function getNextDemoFileId(existingFileIds: string[]) {
   const parsed = existingFileIds
@@ -112,6 +117,8 @@ export default function NewMatterModal({
   const [engagementCostsSummary, setEngagementCostsSummary] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<DemoNewMatterFieldErrors>({})
+  const [showErrors, setShowErrors] = useState(false)
 
   const isDismissable = useMemo(() => isOpen, [isOpen])
 
@@ -134,6 +141,8 @@ export default function NewMatterModal({
   useEffect(() => {
     if (!isOpen) return
     setSaveError(null)
+    setFieldErrors({})
+    setShowErrors(false)
     setSaving(false)
     setActiveTab('matter')
     setCreateEngagementLetterDraft(true)
@@ -225,6 +234,37 @@ export default function NewMatterModal({
     }
   }, [engagementPropertyAddress, isOpen, propertyAddress])
 
+  useEffect(() => {
+    if (!isOpen || !showErrors) return
+    setFieldErrors(
+      validateDemoNewMatter({
+        propertyAddress,
+        county,
+        closingDate,
+        buyerName,
+        sellerName,
+        buyerEmail,
+        buyerPhone,
+        purchasePrice,
+        transactionRole: intakeTransactionRole,
+        titleName,
+      }),
+    )
+  }, [
+    buyerEmail,
+    buyerName,
+    buyerPhone,
+    closingDate,
+    county,
+    intakeTransactionRole,
+    isOpen,
+    propertyAddress,
+    purchasePrice,
+    sellerName,
+    showErrors,
+    titleName,
+  ])
+
   if (!isOpen) return null
   const condoDiligenceMayApply = isCondoDiligenceEligible({
     matter_type: matterType,
@@ -256,7 +296,31 @@ export default function NewMatterModal({
     },
   })
 
+  const currentValidationInput = () => ({
+    propertyAddress,
+    county,
+    closingDate,
+    buyerName,
+    sellerName,
+    buyerEmail,
+    buyerPhone,
+    purchasePrice,
+    transactionRole: intakeTransactionRole,
+    titleName,
+  })
+
+  const errorFor = (field: DemoNewMatterField) => (showErrors ? fieldErrors[field] : undefined)
+
   const handleCreateMatter = () => {
+    const errors = validateDemoNewMatter(currentValidationInput())
+    setFieldErrors(errors)
+    setShowErrors(true)
+    if (Object.keys(errors).length > 0) {
+      setActiveTab('matter')
+      setSaveError('Please fix the highlighted fields before creating the matter.')
+      return
+    }
+
     setSaveError(null)
     setSaving(true)
     try {
@@ -276,15 +340,15 @@ export default function NewMatterModal({
         matter_type: matterType,
         transactionType,
         purchasePrice,
-        property_address: propertyAddress,
+        property_address: propertyAddress.trim(),
         property_type: propertyType as DemoMatter['property']['property_type'],
-        county,
-        closing_date: closingDate,
-        buyer_name: buyerName,
-        seller_name: sellerName,
+        county: county.trim(),
+        closing_date: closingDate.trim(),
+        buyer_name: buyerName.trim(),
+        seller_name: sellerName.trim(),
         buyer_type: buyerType,
-        buyer_email: buyerEmail,
-        buyer_phone: buyerPhone,
+        buyer_email: buyerEmail.trim(),
+        buyer_phone: buyerPhone.trim(),
         special_notes,
         propertyTaxIssue: propertyTaxIssueForIntakeSnapshot(propertyTaxIssue, propertyAddress),
         transactionContext: transactionContextForIntakeSnapshot(transactionContext),
@@ -490,12 +554,26 @@ export default function NewMatterModal({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', gridColumn: '1 / -1' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Property address</label>
+              <label htmlFor="new-matter-property-address" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
+                Property address
+              </label>
               <input
+                id="new-matter-property-address"
                 value={propertyAddress}
                 onChange={(e) => setPropertyAddress(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                aria-invalid={errorFor('propertyAddress') ? true : undefined}
+                aria-describedby={errorFor('propertyAddress') ? 'new-matter-property-address-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('propertyAddress') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               />
+              {errorFor('propertyAddress') ? (
+                <div id="new-matter-property-address-error" data-testid="demo-new-matter-error-propertyAddress" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('propertyAddress')}
+                </div>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -526,29 +604,72 @@ export default function NewMatterModal({
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>County</label>
-              <input value={county} onChange={(e) => setCounty(e.target.value)} style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }} />
+              <label htmlFor="new-matter-county" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>County</label>
+              <input
+                id="new-matter-county"
+                value={county}
+                onChange={(e) => setCounty(e.target.value)}
+                aria-invalid={errorFor('county') ? true : undefined}
+                aria-describedby={errorFor('county') ? 'new-matter-county-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('county') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
+              />
+              {errorFor('county') ? (
+                <div id="new-matter-county-error" data-testid="demo-new-matter-error-county" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('county')}
+                </div>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Closing date</label>
+              <label htmlFor="new-matter-closing-date" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Closing date</label>
               <input
+                id="new-matter-closing-date"
                 type="date"
                 value={closingDate}
                 onChange={(e) => setClosingDate(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                aria-invalid={errorFor('closingDate') ? true : undefined}
+                aria-describedby={errorFor('closingDate') ? 'new-matter-closing-date-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('closingDate') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               />
+              {errorFor('closingDate') ? (
+                <div id="new-matter-closing-date-error" data-testid="demo-new-matter-error-closingDate" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('closingDate')}
+                </div>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Purchase price (demo)</label>
+              <label htmlFor="new-matter-purchase-price" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Purchase price (demo)</label>
               <input
+                id="new-matter-purchase-price"
                 type="number"
                 min={0}
-                value={purchasePrice || ''}
-                onChange={(e) => setPurchasePrice(Number(e.target.value) || 0)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                value={Number.isFinite(purchasePrice) && purchasePrice !== 0 ? purchasePrice : ''}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setPurchasePrice(raw === '' ? 0 : Number(raw))
+                }}
+                aria-invalid={errorFor('purchasePrice') ? true : undefined}
+                aria-describedby={errorFor('purchasePrice') ? 'new-matter-purchase-price-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('purchasePrice') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               />
+              {errorFor('purchasePrice') ? (
+                <div id="new-matter-purchase-price-error" data-testid="demo-new-matter-error-purchasePrice" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('purchasePrice')}
+                </div>
+              ) : null}
             </div>
 
             {intakeTransactionRole === 'other' && (
@@ -579,8 +700,9 @@ export default function NewMatterModal({
                   />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Title&apos;s Name</label>
+                  <label htmlFor="new-matter-title-name" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Title&apos;s Name</label>
                   <input
+                    id="new-matter-title-name"
                     value={titleName}
                     onChange={(e) => setTitleName(e.target.value)}
                     placeholder="Name from intake"
@@ -603,37 +725,98 @@ export default function NewMatterModal({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Buyer name</label>
-              <input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }} />
+              <label htmlFor="new-matter-buyer-name" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Buyer name</label>
+              <input
+                id="new-matter-buyer-name"
+                value={buyerName}
+                onChange={(e) => setBuyerName(e.target.value)}
+                aria-invalid={errorFor('buyerName') ? true : undefined}
+                aria-describedby={errorFor('buyerName') ? 'new-matter-buyer-name-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('buyerName') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
+              />
+              {errorFor('buyerName') ? (
+                <div id="new-matter-buyer-name-error" data-testid="demo-new-matter-error-buyerName" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('buyerName')}
+                </div>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
+              <label htmlFor="new-matter-buyer-email" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
                 Buyer email <span style={{ fontWeight: 500 }}>(optional)</span>
               </label>
               <input
+                id="new-matter-buyer-email"
                 type="email"
                 value={buyerEmail}
                 onChange={(e) => setBuyerEmail(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                aria-invalid={errorFor('buyerEmail') ? true : undefined}
+                aria-describedby={errorFor('buyerEmail') ? 'new-matter-buyer-email-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('buyerEmail') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               />
+              {errorFor('buyerEmail') ? (
+                <div id="new-matter-buyer-email-error" data-testid="demo-new-matter-error-buyerEmail" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('buyerEmail')}
+                </div>
+              ) : null}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
+              <label htmlFor="new-matter-buyer-phone" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>
                 Buyer phone <span style={{ fontWeight: 500 }}>(optional)</span>
               </label>
               <input
+                id="new-matter-buyer-phone"
                 type="tel"
                 value={buyerPhone}
                 onChange={(e) => setBuyerPhone(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }}
+                aria-invalid={errorFor('buyerPhone') ? true : undefined}
+                aria-describedby={errorFor('buyerPhone') ? 'new-matter-buyer-phone-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('buyerPhone') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
               />
+              {errorFor('buyerPhone') ? (
+                <div id="new-matter-buyer-phone-error" data-testid="demo-new-matter-error-buyerPhone" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('buyerPhone')}
+                </div>
+              ) : null}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Seller name</label>
-              <input value={sellerName} onChange={(e) => setSellerName(e.target.value)} style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid rgba(94,82,64,0.22)' }} />
+              <label htmlFor="new-matter-seller-name" style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Seller name</label>
+              <input
+                id="new-matter-seller-name"
+                value={sellerName}
+                onChange={(e) => setSellerName(e.target.value)}
+                aria-invalid={errorFor('sellerName') ? true : undefined}
+                aria-describedby={errorFor('sellerName') ? 'new-matter-seller-name-error' : undefined}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '6px',
+                  border: errorFor('sellerName') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                }}
+              />
+              {errorFor('sellerName') ? (
+                <div id="new-matter-seller-name-error" data-testid="demo-new-matter-error-sellerName" role="alert" style={{ fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                  {errorFor('sellerName')}
+                </div>
+              ) : null}
             </div>
+            {errorFor('party') ? (
+              <div data-testid="demo-new-matter-error-party" role="alert" style={{ gridColumn: '1 / -1', fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                {errorFor('party')}
+              </div>
+            ) : null}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label style={{ fontSize: '12px', color: '#627c71', fontWeight: 700 }}>Transaction type</label>
