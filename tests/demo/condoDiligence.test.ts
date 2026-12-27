@@ -149,6 +149,10 @@ describe('condoDiligence', () => {
     it('returns false when no Florida marker', () => {
       expect(isFloridaPropertyAddress('123 Main St, Los Angeles, CA 90001')).toBe(false)
     })
+    it('detects Florida when the state is spelled out', () => {
+      expect(isFloridaPropertyAddress('10 Ocean Drive, Miami, Florida 33139')).toBe(true)
+      expect(isFloridaPropertyAddress('10 Ocean Drive, Miami, florida')).toBe(true)
+    })
   })
 
   describe('isCondoOrCoopMatter', () => {
@@ -187,6 +191,21 @@ describe('condoDiligence', () => {
             property: {
               address: '88 Gulf View Ct Unit 5B, Sarasota, FL 34236',
               county: 'Sarasota County',
+              property_type: 'Condo',
+            },
+          }),
+        ),
+      ).toBe(true)
+    })
+
+    it('eligible when a condo address spells out Florida', () => {
+      expect(
+        isCondoDiligenceEligible(
+          matter({
+            matter_type: 'Cash Residential Purchase',
+            property: {
+              address: '10 Ocean Drive, Miami, Florida 33139',
+              county: 'Miami-Dade County',
               property_type: 'Condo',
             },
           }),
