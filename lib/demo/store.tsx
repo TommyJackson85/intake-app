@@ -512,6 +512,33 @@ function persistFinCENCertRequests(requests: DemoFinCENCertRequest[]) {
   writeDemoPersistedData(DEMO_FINCEN_CERT_STORAGE_KEY, normalized)
 }
 
+/** Stored cert requests, including an empty list after reset. Null when the key is missing or unreadable. */
+function readStoredFinCENCertRequests(raw: string | null): DemoFinCENCertRequest[] | null {
+  if (!raw) return null
+  const parsed = readDemoPersistedData(raw, validateFinCENCertRequestsArray)
+  if (!parsed) return null
+  return normalizeFinCENCertRequestsMatterIds(parsed as unknown as DemoFinCENCertRequest[])
+}
+
+function mattersFromStoredRows(storedRows: Array<{ id: string } & Record<string, unknown>>): DemoMatter[] {
+  const stored = storedRows.filter((m): m is DemoMatter => m != null && typeof m.id === 'string') as DemoMatter[]
+  return mergeStoredMattersWithSeed(stored, [...DEMO_MATTERS]).map((matter) =>
+    refreshLegacyDemoFirmName(
+      refreshStaleSeedDates(
+        matter,
+        DEMO_MATTERS.find((seed) => seed.id === matter.id),
+      ),
+    ),
+  )
+}
+
+function mattersFromStorageOrSeed(): DemoMatter[] {
+  const rawMatters = safeLocalStorageGet(DEMO_MATTERS_STORAGE_KEY)
+  const storedRows = rawMatters ? readDemoPersistedData(rawMatters, validateDemoMattersStoredArray) : null
+  if (storedRows && storedRows.length > 0) return mattersFromStoredRows(storedRows)
+  return cloneSeedData().matters
+}
+
 /** Synchronous read for client-only routes before DemoProvider hydration runs. */
 export function readFinCENCertRequestFromStorage(token: string): DemoFinCENCertRequest | undefined {
   const raw = safeLocalStorageGet(DEMO_FINCEN_CERT_STORAGE_KEY)
@@ -747,9 +774,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         }
         let fincenCertRequests = prev.fincenCertRequests
         if (rawFincen) {
-          const parsed = readDemoPersistedData(rawFincen, validateFinCENCertRequestsArray)
-          if (parsed && parsed.length > 0) {
-            fincenCertRequests = normalizeFinCENCertRequestsMatterIds(parsed as unknown as DemoFinCENCertRequest[])
+          const storedCerts = readStoredFinCENCertRequests(rawFincen)
+          if (storedCerts) {
+            fincenCertRequests = storedCerts
           }
         }
         matters = syncMattersWithCertRequests(matters, fincenCertRequests)
@@ -959,11 +986,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       const parsed = readDemoPersistedData(e.newValue, validateFinCENCertRequestsArray)
       if (!parsed) return
       const normalized = normalizeFinCENCertRequestsMatterIds(parsed as unknown as DemoFinCENCertRequest[])
-      setState((prev) => ({
-        ...prev,
-        fincenCertRequests: normalized,
-        matters: syncMattersWithCertRequests(prev.matters, normalized),
-      }))
+      setState((prev) => {
+        // Rebuild from the stored matter snapshot so a reset in another tab is not
+        // overwritten by certification owners that were already merged into memory.
+        const matters = syncMattersWithCertRequests(mattersFromStorageOrSeed(), normalized).map((matter) => ({
+          ...matter,
+          status: matterStage(matter.status),
+        }))
+        return {
+          ...prev,
+          fincenCertRequests: normalized,
+          matters,
+        }
+      })
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -974,32 +1009,17 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (e.key !== DEMO_MATTERS_STORAGE_KEY || !e.newValue) return
       const sanitizedRows = readDemoPersistedData(e.newValue, validateDemoMattersStoredArray)
       if (!sanitizedRows) return
-      const sanitized = sanitizedRows.filter(
-        (m): m is DemoMatter => m != null && typeof m.id === 'string',
-      ) as DemoMatter[]
       setState((prev) => {
-        let fincenCertRequests = prev.fincenCertRequests
-        const rawF = safeLocalStorageGet(DEMO_FINCEN_CERT_STORAGE_KEY)
-        if (rawF) {
-          const fp = readDemoPersistedData(rawF, validateFinCENCertRequestsArray)
-          if (fp && fp.length > 0) {
-            fincenCertRequests = normalizeFinCENCertRequestsMatterIds(fp as unknown as DemoFinCENCertRequest[])
-          }
-        }
-        const matters = syncMattersWithCertRequests(
-          mergeStoredMattersWithSeed(sanitized, [...DEMO_MATTERS]).map((matter) =>
-            refreshLegacyDemoFirmName(
-              refreshStaleSeedDates(
-                matter,
-                DEMO_MATTERS.find((seed) => seed.id === matter.id),
-              ),
-            ),
-          ),
-          fincenCertRequests,
-        ).map((matter) => ({
-          ...matter,
-          status: matterStage(matter.status),
-        }))
+        // An empty or missing cert list is authoritative after reset. Keeping the
+        // previous in-memory requests would reattach submitted owners onto seed matters.
+        const storedCerts = readStoredFinCENCertRequests(safeLocalStorageGet(DEMO_FINCEN_CERT_STORAGE_KEY))
+        const fincenCertRequests = storedCerts ?? []
+        const matters = syncMattersWithCertRequests(mattersFromStoredRows(sanitizedRows), fincenCertRequests).map(
+          (matter) => ({
+            ...matter,
+            status: matterStage(matter.status),
+          }),
+        )
         return { ...prev, matters, fincenCertRequests }
       })
     }
@@ -1151,6 +1171,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setState(next)
     setDemoEpoch((n) => n + 1)
     // Re-write seed snapshots so other tabs / sync readers see fixtures immediately.
+    // Write cert requests before matters so another open tab does not sync seed
+    // matters against a certification that reset already cleared.
+    persistFinCENCertRequests(next.fincenCertRequests)
     persistDemoMatters(next.matters)
     persistDemoDocuments(next.documents)
     persistDemoDocumentRequests(next.documentRequests)
@@ -1160,7 +1183,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     persistDemoCondoDiligenceActivities(next.condoDiligenceActivities)
     persistDemoClients(next.clients)
     persistDemoCalendarEvents(next.calendarEvents)
-    persistFinCENCertRequests(next.fincenCertRequests)
     persistIntakeLeads(next.intakeLeads)
     notifyDemoAiConsentNoticeChanged()
     notifyDemoAiAuditLogChanged()
