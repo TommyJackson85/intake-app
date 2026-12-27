@@ -2159,6 +2159,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setState((prev) => {
           const documentRequests = appendDemoDocumentRequestIfValid(prev.documentRequests, input)
           if (documentRequests === prev.documentRequests) return prev
+          // Persist immediately so a refresh or portal visit cannot drop the new request.
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
       },
@@ -2173,6 +2175,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2188,6 +2191,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2204,6 +2208,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          // A cancelled request must disappear from the client portal even if the page reloads immediately.
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2220,6 +2226,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2279,6 +2286,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             { requestId, documentId: nextDocumentId, staffId: nextStaffId },
           )
           if (documentRequests === prev.documentRequests) return prev
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return true
@@ -2297,6 +2305,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2313,6 +2322,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2325,6 +2335,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           })
           if (documentRequests === prev.documentRequests) return prev
           succeeded = true
+          persistDemoDocumentRequests(documentRequests)
           return { ...prev, documentRequests }
         })
         return succeeded
@@ -2340,6 +2351,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           )
           if (!result.ok) return prev
           succeeded = true
+          persistDemoDocumentRequests(result.documentRequests)
           return { ...prev, documentRequests: result.documentRequests }
         })
         return succeeded
