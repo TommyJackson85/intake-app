@@ -2275,6 +2275,9 @@ function deriveCondoEstoppelSummaryDisplay(input: {
   const review = hasStructuredReview
     ? normalizeCondoEstoppelReview(input.condo?.estoppelReview)
     : null
+  // Default review rows are created as not_started. Until staff records a review
+  // status, linked documents and open requests still drive the operational label.
+  const reviewStatusRecorded = Boolean(review && review.reviewStatus !== 'not_started')
 
   const estoppelRow = input.condo?.requiredDocuments.find((d) => d.id === 'estoppel')
   const checklistStatus: DemoCondoDiligenceDocStatus = estoppelRow
@@ -2293,6 +2296,9 @@ function deriveCondoEstoppelSummaryDisplay(input: {
 
   if (review) {
     dueDate = review.dueDate.trim()
+  }
+
+  if (review && reviewStatusRecorded) {
     const targetLabel = formatCondoDiligenceSummaryTargetDate(dueDate)
     switch (review.reviewStatus) {
       case 'issue_found':
@@ -2354,12 +2360,13 @@ function deriveCondoDiligenceNextAction(input: {
   openFindingsCount: number
 }): Pick<CondoDiligenceOperationalSummary, 'nextAction' | 'nextActionKind'> {
   const { review, checklistEstoppelStatus, documentCounts, openFindingsCount } = input
+  const reviewStatusRecorded = Boolean(review && review.reviewStatus !== 'not_started')
 
-  const estoppelRequestedNotDone = review
-    ? review.reviewStatus === 'requested'
+  const estoppelRequestedNotDone = reviewStatusRecorded
+    ? review?.reviewStatus === 'requested'
     : checklistEstoppelStatus === 'requested'
-  const estoppelNotRequested = review
-    ? review.reviewStatus === 'not_started'
+  const estoppelNotRequested = reviewStatusRecorded
+    ? false
     : checklistEstoppelStatus === 'outstanding'
 
   if (estoppelRequestedNotDone) {
