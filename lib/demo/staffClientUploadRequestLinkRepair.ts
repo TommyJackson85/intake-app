@@ -47,6 +47,20 @@ export function canStaffLinkClientUploadToDocumentRequest(
   return Boolean(matter)
 }
 
+/**
+ * Offer link repair only when the upload is eligible and at least one open request
+ * on the same matter can receive it. An already-linked upload with no open request
+ * would otherwise open a modal that cannot be submitted.
+ */
+export function canOfferStaffClientUploadLinkRepair(
+  document: DemoDocument | null | undefined,
+  matters: DemoMatter[],
+  documentRequests: DemoDocumentRequest[],
+): boolean {
+  if (!document || !canStaffLinkClientUploadToDocumentRequest(document, matters)) return false
+  return listOpenDocumentRequestsForClientUploadLinkRepair({ document, documentRequests }).length > 0
+}
+
 /** Open ordinary active document requests on the same matter as the upload (manual picker options). */
 export function listOpenDocumentRequestsForClientUploadLinkRepair(input: {
   document: DemoDocument
