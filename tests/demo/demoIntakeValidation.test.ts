@@ -54,6 +54,36 @@ describe('demo client intake validation', () => {
     ).toBe(true)
   })
 
+  it('requires a description when the role is Other', () => {
+    expect(
+      validateDemoClientIntake({
+        ...complete,
+        transactionRole: 'other',
+        transactionRoleOther: '  ',
+        buyerType: undefined,
+      }).transactionRoleOther,
+    ).toBe('Describe your role.')
+    expect(
+      demoClientIntakeIsValid({
+        ...complete,
+        transactionRole: 'other',
+        transactionRoleOther: 'estate executor',
+        buyerType: undefined,
+      }),
+    ).toBe(true)
+  })
+
+  it('uses staff wording when validating a new intake link', () => {
+    const errors = validateDemoClientIntake(
+      { ...complete, clientName: '', clientEmail: 'bad', clientPhone: '12', propertyAddress: '' },
+      { audience: 'staff' },
+    )
+    expect(errors.clientName).toBe('Enter the client name.')
+    expect(errors.clientEmail).toBe('Enter a valid client email address.')
+    expect(errors.clientPhone).toBe('Enter a client phone number with at least 10 digits.')
+    expect(errors.propertyAddress).toBe('Enter the property address.')
+  })
+
   it('accepts a complete buyer intake', () => {
     expect(validateDemoClientIntake(complete)).toEqual({})
     expect(demoClientIntakeIsValid(complete)).toBe(true)
