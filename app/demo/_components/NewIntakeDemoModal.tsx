@@ -231,14 +231,22 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
     setFieldErrors({})
     setRecipientEmailError(null)
     setShowErrors(false)
-    setValues((prev) => ({
-      ...prev,
+    setValues({
       fileReference: nextFileId,
+      clientName: '',
+      clientEmail: '',
+      clientPhone: '',
       transactionRole: 'buyer',
       transactionRoleOther: '',
       buyerType: 'individual',
+      matterType: 'Financed Residential Purchase',
+      propertyAddress: '',
+      propertyType: 'Single-Family Home',
+      county: '',
+      targetClosingDate: '',
+      notes: '',
       propertyTaxIssue: createEmptyPropertyTaxIssue(),
-    }))
+    })
   }, [isOpen, nextFileId])
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapIntakeLeadToNewMatterInitialValues } from '@/lib/demo/demoIntakeFlow'
+import { mapIntakeLeadToNewMatterInitialValues, upsertIntakeLeadByToken } from '@/lib/demo/demoIntakeFlow'
 import type { DemoIntakeLead } from '@/lib/demo/types'
 
 function lead(role: DemoIntakeLead['intake']['transactionRole']): DemoIntakeLead {
@@ -42,6 +42,15 @@ describe('intake lead to new matter mapping', () => {
     const both = mapIntakeLeadToNewMatterInitialValues(lead('both'))
     expect(both.buyerEmail).toBe('seller.map@example.com')
     expect(both.buyerPhone).toBe('3055554200')
+  })
+
+  it('updates an existing lead when the same intake token is saved again', () => {
+    const first = lead('seller')
+    const edited = { ...first, id: 'lead-2', intake: { ...first.intake, clientName: 'Edited Seller' } }
+    const next = upsertIntakeLeadByToken([first], edited)
+    expect(next).toHaveLength(1)
+    expect(next[0].id).toBe('lead-1')
+    expect(next[0].intake.clientName).toBe('Edited Seller')
   })
 
   it('does not copy seller or other contact onto the buyer', () => {
