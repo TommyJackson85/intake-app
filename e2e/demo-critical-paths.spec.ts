@@ -26,6 +26,8 @@ test.describe('Demo critical paths', () => {
 
     await select.selectOption('Scheduled for Closing')
     await expect(select).toHaveValue('Scheduled for Closing')
+    await page.reload()
+    await expect(page.getByTestId('demo-matter-stage-select')).toHaveValue('Scheduled for Closing')
 
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('button', { name: 'Reset demo data' }).first().click()
@@ -34,6 +36,29 @@ test.describe('Demo critical paths', () => {
     await page.goto('/demo/matters')
     await expect(page.getByTestId('demo-matters-row-FL-2026-001')).toContainText('Title Search')
     await expect(page.getByTestId('demo-matters-row-FL-2026-002')).toBeVisible()
+  })
+
+  test('reset stays reset when another demo tab is open', async ({ page, context }) => {
+    await page.goto('/demo/clients')
+    await expect(page.getByRole('heading', { name: 'Clients', exact: true })).toBeVisible()
+    const other = await context.newPage()
+    await other.goto('/demo/clients')
+    await expect(other.getByRole('heading', { name: 'Clients', exact: true })).toBeVisible()
+
+    await page.getByTestId('demo-add-client-button').click()
+    await page.locator('#demo-add-client-name').fill('Cross Tab Client')
+    await page.locator('#demo-add-client-email').fill('cross-tab@example.com')
+    await page.locator('#demo-add-client-phone').fill('3055550133')
+    await page.getByRole('button', { name: 'Save client' }).click()
+    await expect(page.getByRole('cell', { name: 'Cross Tab Client' })).toBeVisible()
+    await expect(other.getByRole('cell', { name: 'Cross Tab Client' })).toBeVisible()
+
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: 'Reset demo data' }).first().click()
+    await expect(page.getByRole('cell', { name: 'Cross Tab Client' })).toHaveCount(0)
+    await expect(other.getByRole('cell', { name: 'Cross Tab Client' })).toHaveCount(0)
+    await expect(page.getByRole('cell', { name: 'Noah Carter' })).toBeVisible()
+    await other.close()
   })
 
   test('loads legacy unversioned matter storage and keeps the stored stage', async ({ page }) => {
