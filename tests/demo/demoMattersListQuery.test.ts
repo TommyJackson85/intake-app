@@ -4,6 +4,7 @@ import {
   buildDemoMattersListView,
   clampDemoMattersListPage,
   createDefaultDemoMattersListQuery,
+  demoMattersListEmptyMessage,
   filterDemoMattersList,
   matterMatchesDemoMattersSearch,
   normalizeDemoMattersSearchQuery,
@@ -143,6 +144,31 @@ describe('demoMattersListQuery', () => {
     expect(cleared.hasActiveFilters).toBe(false)
     expect(cleared.totalCount).toBe(source.length)
     expect(snapshotIds(cleared.filteredMatters).sort()).toEqual(snapshotIds(source).sort())
+  })
+
+  it('uses the condo-review empty message when that filter is the only one active', () => {
+    const filters = createDefaultDemoMattersListQuery({ openCondoReviewTasksOnly: true })
+    expect(
+      demoMattersListEmptyMessage({
+        openMatterCount: source.length,
+        totalCount: 0,
+        filters,
+      }),
+    ).toBe('No matters with open condo review tasks.')
+    expect(
+      demoMattersListEmptyMessage({
+        openMatterCount: source.length,
+        totalCount: 0,
+        filters: { ...filters, search: 'Gulf' },
+      }),
+    ).toBe('No matters match your search or filters.')
+    expect(
+      demoMattersListEmptyMessage({
+        openMatterCount: 0,
+        totalCount: 0,
+        filters,
+      }),
+    ).toBe('No open matters.')
   })
 
   it('sorts deterministically with id tie-break for equal values', () => {

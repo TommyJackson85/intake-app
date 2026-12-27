@@ -14,6 +14,7 @@ import {
 import {
   buildDemoMattersListView,
   createDefaultDemoMattersListQuery,
+  demoMattersListEmptyMessage,
   listDemoMatterOwners,
   listDemoMatterPropertyTypes,
   listDemoMatterStatuses,
@@ -248,14 +249,11 @@ function DemoMattersContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: react only to demoEpoch
   }, [demoEpoch])
 
-  const emptyStateMessage = (() => {
-    if (matters.length === 0) return 'No open matters.'
-    if (listQuery.openCondoReviewTasksOnly && listView.totalCount === 0 && !listView.hasActiveFilters) {
-      return 'No matters with open condo review tasks.'
-    }
-    if (listView.totalCount === 0) return 'No matters match your search or filters.'
-    return null
-  })()
+  const emptyStateMessage = demoMattersListEmptyMessage({
+    openMatterCount: matters.length,
+    totalCount: listView.totalCount,
+    filters: listQuery,
+  })
 
   return (
     <div className="demo-matters-a11y-scope" data-testid="demo-matters-page">
