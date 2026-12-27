@@ -6,6 +6,7 @@ import {
   FINCEN_CERT_TIN_HELPER,
   FINCEN_CERT_TIN_LABEL,
   FINCEN_CERT_VACATUR_COPY,
+  fincenCertRecipientEmailError,
   normalizeSandboxTin,
   sandboxTinIsValid,
 } from '@/lib/demo/fincenCertSandbox'
@@ -31,6 +32,16 @@ describe('demo FinCEN cert sandbox TIN', () => {
     expect(sandboxTinIsValid('123-45-6789')).toBe(false)
     expect(FINCEN_CERT_TIN_ERROR).toMatch(/last four digits/i)
     expect(FINCEN_CERT_TIN_ERROR).toMatch(/full SSN or ITIN/i)
+  })
+})
+
+describe('demo FinCEN cert recipient email', () => {
+  it('accepts a normal address and rejects a missing or invalid one', () => {
+    expect(fincenCertRecipientEmailError('closings+phv-demo@example.com')).toBeNull()
+    expect(fincenCertRecipientEmailError('  buyer@example.com  ')).toBeNull()
+    expect(fincenCertRecipientEmailError('')).toBe('Enter an email address.')
+    expect(fincenCertRecipientEmailError('not-an-email')).toBe('Enter a valid email address.')
+    expect(fincenCertRecipientEmailError('buyer@')).toBe('Enter a valid email address.')
   })
 })
 
