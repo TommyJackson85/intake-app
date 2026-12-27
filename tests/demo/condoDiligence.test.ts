@@ -1752,6 +1752,57 @@ describe('condoDiligence', () => {
       expect(summary.estoppelStatusLabel).toBe('Received — review pending')
     })
 
+    it('uses a linked Estoppel document while the structured review is still not started', () => {
+      const condo = docs(
+        [{ id: 'estoppel', label: 'Estoppel', status: 'outstanding', detail: null }],
+        { estoppelReview: buildDefaultCondoEstoppelReview() },
+      )
+      const summary = buildCondoDiligenceOperationalSummary({
+        matterId,
+        condo,
+        documents: [
+          {
+            matter_id: matterId,
+            name: 'Condo Estoppel Certificate.pdf',
+            category: 'Compliance',
+            document_subtype: null,
+            description: null,
+            deletedAt: null,
+          },
+        ],
+        now,
+      })
+      expect(summary.documentCounts.received).toBe(1)
+      expect(summary.estoppelKind).toBe('received_review_pending')
+      expect(summary.estoppelStatusLabel).toBe('Received — review pending')
+      expect(summary.nextActionKind).toBe('review_pack')
+      expect(summary.nextAction).not.toBe('Request the Estoppel certificate.')
+    })
+
+    it('uses an open Estoppel request while the structured review is still not started', () => {
+      const condo = docs(
+        [{ id: 'estoppel', label: 'Estoppel', status: 'outstanding', detail: null }],
+        { estoppelReview: buildDefaultCondoEstoppelReview() },
+      )
+      const summary = buildCondoDiligenceOperationalSummary({
+        matterId,
+        condo,
+        documentRequests: [
+          {
+            matter_id: matterId,
+            title: 'Estoppel certificate',
+            description: 'Please send the condo estoppel',
+            category: 'Compliance',
+            status: 'open',
+          },
+        ],
+        now,
+      })
+      expect(summary.estoppelKind).toBe('requested')
+      expect(summary.estoppelStatusLabel).toBe('Requested')
+      expect(summary.nextActionKind).toBe('chase_estoppel')
+    })
+
     it('renders requested Estoppel with a derived target date safely', () => {
       expect(formatCondoDiligenceSummaryTargetDate('2026-09-12')).toBe('Sep 12')
       const condo = docs(
@@ -1962,6 +2013,30 @@ describe('condoDiligence', () => {
       expect(dashboard.disclaimer.toLowerCase()).toContain('closing-readiness certification')
       expect(dashboard.nextAction.toLowerCase()).not.toContain('ready to close')
       expect(dashboard.rows.every((r) => r.sectionId.startsWith('condo-'))).toBe(true)
+    })
+
+    it('counts a linked Estoppel document from the default checklist', () => {
+      const condo = buildDefaultCondoDiligence({ nowIso: () => '2026-01-01T00:00:00.000Z' })
+      const dashboard = buildCondoDiligenceReviewDashboard({
+        matterId,
+        condo,
+        documents: [
+          {
+            id: 'doc-estoppel',
+            matter_id: matterId,
+            name: 'Condo Estoppel Certificate.pdf',
+            category: 'Compliance',
+            document_subtype: null,
+            description: null,
+            deletedAt: null,
+            uploaded_at: '2026-09-01T00:00:00.000Z',
+          },
+        ],
+        now,
+      })
+      expect(dashboard.documentCounts.received).toBe(1)
+      expect(dashboard.documentCounts.outstanding).toBe(condo.requiredDocuments.length - 1)
+      expect(dashboard.nextAction).toBe('Request outstanding association documents.')
     })
 
     it('handles missing condo diligence without mutating inputs', () => {

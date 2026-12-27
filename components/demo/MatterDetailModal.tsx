@@ -86,6 +86,7 @@ import {
   buildCondoDiligenceInternalReport,
   buildCondoDiligenceOperationalSummary,
   buildCondoDiligenceReviewDashboard,
+  buildDefaultCondoDiligence,
   buildCondoDiligenceSummaryDraftDocumentInput,
   buildCondoDiligenceReviewMemo,
   buildCondoDiligenceReviewMemoDraftDocumentInput,
@@ -624,7 +625,9 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
     if (!showCondoDiligenceTab || !effectiveMatter) return null
     return buildCondoDiligenceReviewDashboard({
       matterId: effectiveMatter.id,
-      condo: condoDiligence,
+      // Overview can render before the saved diligence row exists. Use the
+      // default checklist so linked matter documents are counted immediately.
+      condo: condoDiligence ?? buildDefaultCondoDiligence(),
       documents: matterDocuments,
       documentRequests: matterDocumentRequests,
       activeReviewTaskCount: activeCondoReviewTasks.length,
@@ -727,9 +730,9 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
   }, [open, matterId])
 
   useEffect(() => {
-    if (!open || activeTab !== 'Condo Diligence' || !matterId) return
+    if (!open || !matterId || !condoEligible) return
     ensureCondoDiligence(matterId)
-  }, [activeTab, ensureCondoDiligence, matterId, open])
+  }, [condoEligible, ensureCondoDiligence, matterId, open])
 
   useEffect(() => {
     if (activeTab === 'Condo Diligence' && !showCondoDiligenceTab) {
@@ -4389,7 +4392,7 @@ export default function MatterDetailModal({ matter, open, onClose, onArchive, in
                                 ? 'Saved'
                                 : condoReportSaveStatus === 'failed'
                                   ? 'Save failed'
-                                  : 'Save internal memo'}
+                                  : 'Save internal summary'}
                           </button>
                           <button
                             type="button"
