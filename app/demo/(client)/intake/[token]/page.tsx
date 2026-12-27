@@ -370,16 +370,28 @@ export default function DemoClientIntakePage() {
                   readOnly={submitted}
                   onChange={(e) => setField('transactionRoleOther', e.target.value)}
                   placeholder="e.g. lender rep, POA, estate"
+                  aria-invalid={errorFor('transactionRoleOther') ? true : undefined}
+                  aria-describedby={errorFor('transactionRoleOther') ? 'cf-transactionRoleOther-error' : undefined}
                   style={{
                     width: '100%',
                     marginTop: 4,
                     padding: '10px 12px',
                     borderRadius: 6,
-                    border: '1px solid rgba(94,82,64,0.22)',
+                    border: errorFor('transactionRoleOther') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
                     background: submitted ? '#f4f4f0' : 'white',
                     color: '#134252',
                   }}
                 />
+                {errorFor('transactionRoleOther') ? (
+                  <div
+                    id="cf-transactionRoleOther-error"
+                    data-testid="demo-intake-error-transactionRoleOther"
+                    role="alert"
+                    style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                  >
+                    {errorFor('transactionRoleOther')}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>

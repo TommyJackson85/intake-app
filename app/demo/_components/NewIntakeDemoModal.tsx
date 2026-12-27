@@ -10,6 +10,11 @@ import type {
   DemoTransactionRole,
 } from '@/lib/demo/types'
 import { DEMO_BUYER_TYPE_OPTIONS, DEMO_TRANSACTION_ROLE_OPTIONS } from '@/lib/demo/demoIntakeFlow'
+import {
+  isValidDemoEmail,
+  validateDemoClientIntake,
+  type DemoIntakeFieldErrors,
+} from '@/lib/demo/demoIntakeValidation'
 import { useDemoStore } from '@/lib/demo/store'
 import { isCondoDiligenceEligible } from '@/lib/demo/condoDiligence'
 import {
@@ -209,6 +214,9 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
   const [emailBody, setEmailBody] = useState(DEFAULT_EMAIL_BODY)
   const [emailRecipientName, setEmailRecipientName] = useState('')
   const [emailRecipientEmail, setEmailRecipientEmail] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<DemoIntakeFieldErrors>({})
+  const [recipientEmailError, setRecipientEmailError] = useState<string | null>(null)
+  const [showErrors, setShowErrors] = useState(false)
 
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -220,6 +228,9 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
     setEmailBody(DEFAULT_EMAIL_BODY)
     setEmailRecipientName('')
     setEmailRecipientEmail('')
+    setFieldErrors({})
+    setRecipientEmailError(null)
+    setShowErrors(false)
     setValues((prev) => ({
       ...prev,
       fileReference: nextFileId,
@@ -294,10 +305,26 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
   )
 
   const setLawyerValue = <K extends keyof FormValues>(k: K, val: FormValues[K]) => {
-    setValues((p) => ({ ...p, [k]: val }))
+    setValues((p) => {
+      const next = { ...p, [k]: val }
+      if (showErrors) setFieldErrors(validateDemoClientIntake(next, { audience: 'staff' }))
+      return next
+    })
   }
 
+  const errorFor = (field: keyof DemoIntakeFieldErrors) => (showErrors ? fieldErrors[field] : undefined)
+
   function commitDemoLead(delivery: DemoIntakeDemoDelivery) {
+    const errors = validateDemoClientIntake(values, { audience: 'staff' })
+    const recipientError =
+      emailRecipientEmail.trim() && !isValidDemoEmail(emailRecipientEmail)
+        ? 'Enter a valid recipient email address.'
+        : null
+    setFieldErrors(errors)
+    setRecipientEmailError(recipientError)
+    setShowErrors(true)
+    if (Object.keys(errors).length > 0 || recipientError) return
+
     const snap = toIntakeSnapshot(values)
     const pv = makePreview(
       { ...values, fileReference: values.fileReference || nextFileId },
@@ -479,10 +506,31 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                     id="intake-email-recipient-email"
                     type="email"
                     value={emailRecipientEmail}
-                    onChange={(e) => setEmailRecipientEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmailRecipientEmail(e.target.value)
+                      if (showErrors) {
+                        setRecipientEmailError(
+                          e.target.value.trim() && !isValidDemoEmail(e.target.value)
+                            ? 'Enter a valid recipient email address.'
+                            : null,
+                        )
+                      }
+                    }}
+                    aria-invalid={showErrors && recipientEmailError ? true : undefined}
                     placeholder="client@example.com"
-                    style={{ width: '100%', marginTop: 4, padding: '10px 12px', borderRadius: 6, border: '1px solid rgba(94,82,64,0.22)' }}
+                    style={{
+                      width: '100%',
+                      marginTop: 4,
+                      padding: '10px 12px',
+                      borderRadius: 6,
+                      border: showErrors && recipientEmailError ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
+                    }}
                   />
+                  {showErrors && recipientEmailError ? (
+                    <div data-testid="demo-new-intake-error-recipientEmail" role="alert" style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}>
+                      {recipientEmailError}
+                    </div>
+                  ) : null}
                 </div>
                 <div style={{ marginBottom: 10 }}>
                   <label htmlFor="intake-email-subject" style={{ fontSize: 12, color: '#627c71', fontWeight: 800 }}>
@@ -549,14 +597,26 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                         type={f.type}
                         value={values[f.key]}
                         onChange={(e) => setLawyerValue(f.key, e.target.value)}
+                        aria-invalid={errorFor(f.key as keyof DemoIntakeFieldErrors) ? true : undefined}
                         style={{
                           width: '100%',
                           marginTop: 4,
                           padding: '10px 12px',
                           borderRadius: 6,
-                          border: '1px solid rgba(94,82,64,0.22)',
+                          border: errorFor(f.key as keyof DemoIntakeFieldErrors)
+                            ? '1px solid #b42318'
+                            : '1px solid rgba(94,82,64,0.22)',
                         }}
                       />
+                      {errorFor(f.key as keyof DemoIntakeFieldErrors) ? (
+                        <div
+                          data-testid={`demo-new-intake-error-${f.key}`}
+                          role="alert"
+                          style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                        >
+                          {errorFor(f.key as keyof DemoIntakeFieldErrors)}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
 
@@ -592,14 +652,24 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                           value={values.transactionRoleOther}
                           onChange={(e) => setLawyerValue('transactionRoleOther', e.target.value)}
                           placeholder="e.g. lender rep, POA, estate"
+                          aria-invalid={errorFor('transactionRoleOther') ? true : undefined}
                           style={{
                             width: '100%',
                             marginTop: 4,
                             padding: '10px 12px',
                             borderRadius: 6,
-                            border: '1px solid rgba(94,82,64,0.22)',
+                            border: errorFor('transactionRoleOther') ? '1px solid #b42318' : '1px solid rgba(94,82,64,0.22)',
                           }}
                         />
+                        {errorFor('transactionRoleOther') ? (
+                          <div
+                            data-testid="demo-new-intake-error-transactionRoleOther"
+                            role="alert"
+                            style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                          >
+                            {errorFor('transactionRoleOther')}
+                          </div>
+                        ) : null}
                       </div>
                     )}
                     {(values.transactionRole === 'buyer' || values.transactionRole === 'both') && (
@@ -675,15 +745,28 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                           type={f.type}
                           value={values[f.key]}
                           onChange={(e) => setLawyerValue(f.key, e.target.value)}
+                          aria-invalid={f.key === 'propertyAddress' && errorFor('propertyAddress') ? true : undefined}
                           style={{
                             width: '100%',
                             marginTop: 4,
                             padding: '10px 12px',
                             borderRadius: 6,
-                            border: '1px solid rgba(94,82,64,0.22)',
+                            border:
+                              f.key === 'propertyAddress' && errorFor('propertyAddress')
+                                ? '1px solid #b42318'
+                                : '1px solid rgba(94,82,64,0.22)',
                           }}
                         />
                       )}
+                      {f.key === 'propertyAddress' && errorFor('propertyAddress') ? (
+                        <div
+                          data-testid="demo-new-intake-error-propertyAddress"
+                          role="alert"
+                          style={{ marginTop: 4, fontSize: 12, color: '#b42318', fontWeight: 700 }}
+                        >
+                          {errorFor('propertyAddress')}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
 
@@ -908,6 +991,15 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                 flexWrap: 'wrap',
               }}
             >
+              {showErrors && (Object.keys(fieldErrors).length > 0 || recipientEmailError) ? (
+                <div
+                  role="alert"
+                  data-testid="demo-new-intake-error-summary"
+                  style={{ width: '100%', padding: 10, borderRadius: 8, background: '#fee', color: '#842029', fontWeight: 700, fontSize: 13 }}
+                >
+                  Please fix the highlighted fields before saving the intake.
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={onClose}
