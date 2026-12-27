@@ -63,4 +63,28 @@ describe('demo create-matter validation', () => {
     )
     expect(demoNewMatterIsValid({ ...complete, buyerEmail: '', buyerPhone: '' })).toBe(true)
   })
+
+  it('keeps refinance matter type and transaction type aligned', () => {
+    expect(
+      validateDemoNewMatter({
+        ...complete,
+        matterType: 'Refinance',
+        transactionType: 'Purchase',
+      }).transactionType,
+    ).toBe('Refinance matters must use the Refinance transaction type.')
+    expect(
+      validateDemoNewMatter({
+        ...complete,
+        matterType: 'Financed Residential Purchase',
+        transactionType: 'Refinance',
+      }).transactionType,
+    ).toBe('Refinance transaction type requires a Refinance matter type.')
+    expect(
+      demoNewMatterIsValid({
+        ...complete,
+        matterType: 'Refinance',
+        transactionType: 'Refinance',
+      }),
+    ).toBe(true)
+  })
 })
