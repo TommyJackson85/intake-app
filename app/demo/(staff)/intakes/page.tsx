@@ -368,7 +368,9 @@ export default function DemoIntakesPage() {
         onClose={() => setIsNewIntakeOpen(false)}
         nextFileId={nextIntakeFileId}
         mode="demo"
-        onCreateDemo={() => setIsNewIntakeOpen(false)}
+        onCreateDemo={() => {
+          /* Keep the success state open so staff can view the client link. */
+        }}
       />
 
       <NewMatterModal

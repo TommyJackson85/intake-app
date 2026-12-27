@@ -10,7 +10,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { demoSeedData } from '@/lib/demo/demoData'
 import { DEMO_MATTERS } from '@/lib/demo/demoMatters'
 import { localYmd, refreshStaleSeedDates } from '@/lib/demo/demoSeedDates'
-import { mergeStoredIntakeLeadsWithSeed } from '@/lib/demo/demoIntakeFlow'
+import { mergeStoredIntakeLeadsWithSeed, upsertIntakeLeadByToken } from '@/lib/demo/demoIntakeFlow'
 import { refreshLegacyDemoFirmName } from '@/lib/demo/demoFirmIdentity'
 import {
   defaultContractFormVersionForNewMatter,
@@ -1514,7 +1514,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           submittedIntake: null,
         }
         setState((prev) => {
-          const intakeLeads = [lead, ...prev.intakeLeads]
+          const intakeLeads = upsertIntakeLeadByToken(prev.intakeLeads, lead)
           persistIntakeLeads(intakeLeads)
           return { ...prev, intakeLeads }
         })

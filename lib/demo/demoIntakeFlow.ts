@@ -33,6 +33,19 @@ export function effectiveIntakeSnapshot(lead: DemoIntakeLead): DemoIntakeSnapsho
   return lead.submittedIntake ?? lead.intake
 }
 
+/** Replace an existing lead with the same token, otherwise prepend the new lead. */
+export function upsertIntakeLeadByToken(leads: DemoIntakeLead[], lead: DemoIntakeLead): DemoIntakeLead[] {
+  const index = leads.findIndex((row) => row.token === lead.token)
+  if (index === -1) return [lead, ...leads]
+  const next = [...leads]
+  next[index] = {
+    ...lead,
+    id: leads[index].id,
+    createdAt: leads[index].createdAt,
+  }
+  return next
+}
+
 /** Stored leads win on id collision; seed fills any intake leads missing from storage. */
 export function mergeStoredIntakeLeadsWithSeed(
   stored: DemoIntakeLead[],
