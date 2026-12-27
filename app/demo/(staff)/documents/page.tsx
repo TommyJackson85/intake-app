@@ -19,7 +19,7 @@ import {
   demoDocumentClassificationLabel,
   matchDocumentToRequest,
 } from '@/lib/demo/documentClassification'
-import { canStaffLinkClientUploadToDocumentRequest } from '@/lib/demo/staffClientUploadRequestLinkRepair'
+import { canOfferStaffClientUploadLinkRepair } from '@/lib/demo/staffClientUploadRequestLinkRepair'
 import { buildStaffDocumentRequestFollowUpList } from '@/lib/demo/staffDocumentRequestFollowUpList'
 import {
   canClearDocumentRequestNeedsFollowUp,
@@ -214,9 +214,11 @@ export default function DemoDocumentsPage() {
         staff={staff}
         fulfilledRequest={previewLinkedRequest}
         onClose={() => setPreviewDocumentId(null)}
-        canLinkToDocumentRequest={
-          Boolean(previewDocument && canStaffLinkClientUploadToDocumentRequest(previewDocument, matters))
-        }
+        canLinkToDocumentRequest={canOfferStaffClientUploadLinkRepair(
+          previewDocument,
+          matters,
+          documentRequests,
+        )}
         onLinkToDocumentRequest={() => {
           if (previewDocument) setLinkRepairDocumentId(previewDocument.id)
         }}

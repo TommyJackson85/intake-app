@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CLIENT_PORTAL_DOCUMENT_SOURCE } from '@/lib/demo/demoDocumentRequest'
 import { demoSeedData } from '@/lib/demo/demoData'
 import {
+  canOfferStaffClientUploadLinkRepair,
   canStaffLinkClientUploadToDocumentRequest,
   listOpenDocumentRequestsForClientUploadLinkRepair,
   tryLinkClientUploadToDocumentRequest,
@@ -189,6 +190,21 @@ describe('staffClientUploadRequestLinkRepair', () => {
     )
     expect(linkedToUnlinked).toBe(false)
     expect(canStaffLinkClientUploadToDocumentRequest(unlinked, demoSeedData.matters)).toBe(true)
+    expect(
+      canOfferStaffClientUploadLinkRepair(unlinked, demoSeedData.matters, demoSeedData.documentRequests),
+    ).toBe(true)
+  })
+
+  it('does not offer link repair when the matter has no open request left', () => {
+    const document = clientUpload()
+    const fulfilled: DemoDocumentRequest = {
+      ...openRequest(),
+      status: 'fulfilled',
+      fulfilled_document_id: document.id,
+    }
+    expect(canStaffLinkClientUploadToDocumentRequest(document, [matter])).toBe(true)
+    expect(canOfferStaffClientUploadLinkRepair(document, [matter], [fulfilled])).toBe(false)
+    expect(canOfferStaffClientUploadLinkRepair(document, [matter], [openRequest()])).toBe(true)
   })
 
   it('excludes cancelled open requests from link-repair targets and apply', () => {
