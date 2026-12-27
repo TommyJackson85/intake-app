@@ -14,6 +14,7 @@ import {
   patchPropertyTaxDelinquentBranch,
   patchPropertyTaxOwnershipBranch,
   propertyTaxIssueForIntakeSnapshot,
+  propertyTaxTaxYearError,
   setPropertyTaxInvolvement,
   shouldShowPropertyTaxIntakeSection,
   togglePropertyTaxIssueKind,
@@ -308,5 +309,27 @@ describe('property tax intake (Step 2) visibility and state', () => {
     issue = patchPropertyTaxAssessmentBranch(issue, { reportedIssueType: 'deferral' })
     const snap = propertyTaxIssueForIntakeSnapshot(issue, '22 Bay St, Tampa, FL 33602')
     expect(snap?.byKind.assessment_vab?.reportedIssueType).toBe('deferral')
+  })
+
+  it('allows a blank tax year and rejects a year that is not four digits', () => {
+    let issue = setPropertyTaxInvolvement(null, 'yes')
+    issue = togglePropertyTaxIssueKind(issue, 'assessment_vab', true)
+    expect(propertyTaxTaxYearError(issue, '22 Bay St, Tampa, FL 33602')).toBeNull()
+
+    issue = patchPropertyTaxAssessmentBranch(issue, { taxYear: '2026' })
+    expect(propertyTaxTaxYearError(issue, '22 Bay St, Tampa, FL 33602')).toBeNull()
+
+    issue = patchPropertyTaxAssessmentBranch(issue, { taxYear: 'abcd' })
+    expect(propertyTaxTaxYearError(issue, '22 Bay St, Tampa, FL 33602')).toBe(
+      'Enter a four-digit tax year.',
+    )
+
+    issue = patchPropertyTaxAssessmentBranch(issue, { taxYear: '26' })
+    expect(propertyTaxTaxYearError(issue, '22 Bay St, Tampa, FL 33602')).toBe(
+      'Enter a four-digit tax year.',
+    )
+
+    issue = patchPropertyTaxAssessmentBranch(issue, { taxYear: 'abcd' })
+    expect(propertyTaxTaxYearError(issue, '100 Main St, Atlanta, GA 30301')).toBeNull()
   })
 })

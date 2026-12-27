@@ -162,6 +162,7 @@ import {
   patchPropertyTaxAssessmentBranch,
   patchPropertyTaxDelinquentBranch,
   patchPropertyTaxOwnershipBranch,
+  propertyTaxTaxYearError,
 } from '@/lib/demo/propertyTaxIssue'
 import {
   buildCalendarEventsForNewMatter,
@@ -1521,6 +1522,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       submitDemoIntakeLead: (token, intake) => {
         if (!demoClientIntakeIsValid(intake)) return
+        if (propertyTaxTaxYearError(intake.propertyTaxIssue, intake.propertyAddress)) return
         const at = new Date().toISOString()
         setState((prev) => {
           const lead = prev.intakeLeads.find((l) => l.token === token)

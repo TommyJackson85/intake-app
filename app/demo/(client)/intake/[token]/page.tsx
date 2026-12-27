@@ -15,6 +15,7 @@ import {
   createEmptyPropertyTaxIssue,
   normalizePropertyTaxIssue,
   propertyTaxIssueForIntakeSnapshot,
+  propertyTaxTaxYearError,
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
 import { useAiDraft } from '@/lib/demo/ai'
@@ -450,6 +451,9 @@ export default function DemoClientIntakePage() {
             propertyAddress={form.propertyAddress}
             matterCounty={form.county}
             readOnly={submitted}
+            taxYearError={
+              showErrors ? propertyTaxTaxYearError(form.propertyTaxIssue, form.propertyAddress) : null
+            }
             onChange={(next) => setField('propertyTaxIssue', next)}
           />
 
@@ -499,7 +503,9 @@ export default function DemoClientIntakePage() {
           ) : null}
         </div>
 
-        {showErrors && Object.keys(fieldErrors).length > 0 && (
+        {showErrors &&
+        (Object.keys(fieldErrors).length > 0 ||
+          propertyTaxTaxYearError(form.propertyTaxIssue, form.propertyAddress)) && (
           <div role="alert" style={{ marginTop: 12, padding: 10, borderRadius: 8, background: '#fee', color: '#842029', fontWeight: 700, fontSize: 13 }}>
             Please fix the highlighted fields before submitting.
           </div>
@@ -510,9 +516,10 @@ export default function DemoClientIntakePage() {
           disabled={submitted}
           onClick={() => {
             const errors = validateDemoClientIntake(form)
+            const taxYearError = propertyTaxTaxYearError(form.propertyTaxIssue, form.propertyAddress)
             setFieldErrors(errors)
             setShowErrors(true)
-            if (Object.keys(errors).length > 0) return
+            if (Object.keys(errors).length > 0 || taxYearError) return
             const propertyTaxIssue = propertyTaxIssueForIntakeSnapshot(
               form.propertyTaxIssue,
               form.propertyAddress,

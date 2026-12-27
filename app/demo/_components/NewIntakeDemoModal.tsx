@@ -20,6 +20,7 @@ import { isCondoDiligenceEligible } from '@/lib/demo/condoDiligence'
 import {
   createEmptyPropertyTaxIssue,
   propertyTaxIssueForIntakeSnapshot,
+  propertyTaxTaxYearError,
 } from '@/lib/demo/propertyTaxIssue'
 import PropertyTaxIntakeSection from '@/app/demo/_components/PropertyTaxIntakeSection'
 import DemoAiDraftCard from '@/components/demo/DemoAiDraftCard'
@@ -328,10 +329,11 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
       emailRecipientEmail.trim() && !isValidDemoEmail(emailRecipientEmail)
         ? 'Enter a valid recipient email address.'
         : null
+    const taxYearError = propertyTaxTaxYearError(values.propertyTaxIssue, values.propertyAddress)
     setFieldErrors(errors)
     setRecipientEmailError(recipientError)
     setShowErrors(true)
-    if (Object.keys(errors).length > 0 || recipientError) return
+    if (Object.keys(errors).length > 0 || recipientError || taxYearError) return
 
     const snap = toIntakeSnapshot(values)
     const pv = makePreview(
@@ -783,6 +785,11 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                     value={values.propertyTaxIssue}
                     propertyAddress={values.propertyAddress}
                     matterCounty={values.county}
+                    taxYearError={
+                      showErrors
+                        ? propertyTaxTaxYearError(values.propertyTaxIssue, values.propertyAddress)
+                        : null
+                    }
                     onChange={(next) => setLawyerValue('propertyTaxIssue', next)}
                   />
                 </div>
@@ -999,7 +1006,10 @@ export default function NewIntakeDemoModal({ isOpen, onClose, nextFileId, onCrea
                 flexWrap: 'wrap',
               }}
             >
-              {showErrors && (Object.keys(fieldErrors).length > 0 || recipientEmailError) ? (
+              {showErrors &&
+              (Object.keys(fieldErrors).length > 0 ||
+                recipientEmailError ||
+                propertyTaxTaxYearError(values.propertyTaxIssue, values.propertyAddress)) ? (
                 <div
                   role="alert"
                   data-testid="demo-new-intake-error-summary"
