@@ -1390,9 +1390,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       },
       archiveMatter: (matterId) => {
         const deletedAt = new Date().toISOString()
-        setState((prev) => ({
-          ...prev,
-          matters: prev.matters.map((m) => {
+        setState((prev) => {
+          const matters = prev.matters.map((m) => {
             if (m.id !== matterId || m.deletedAt) return m
             return {
               ...m,
@@ -1400,29 +1399,34 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               tasks: m.tasks.map((task) => ({ ...task, deletedAt })),
               timeline: m.timeline.map((evt) => ({ ...evt, deletedAt })),
             }
-          }),
-          calendarEvents: prev.calendarEvents.map((evt) =>
+          })
+          const calendarEvents = prev.calendarEvents.map((evt) =>
             evt.matter_id === matterId && !evt.deletedAt ? { ...evt, deletedAt } : evt
-          ),
-          documents: prev.documents.map((doc) =>
+          )
+          const documents = prev.documents.map((doc) =>
             doc.matter_id === matterId && !doc.deletedAt ? { ...doc, deletedAt } : doc
-          ),
-        }))
+          )
+          // Persist immediately so a refresh cannot bring the archived matter back.
+          persistDemoMatters(matters)
+          persistDemoCalendarEvents(calendarEvents)
+          persistDemoDocuments(documents)
+          return { ...prev, matters, calendarEvents, documents }
+        })
       },
       archiveClient: (clientId) => {
         const deletedAt = new Date().toISOString()
-        setState((prev) => ({
-          ...prev,
-          clients: prev.clients.map((client) => {
+        setState((prev) => {
+          const clients = prev.clients.map((client) => {
             if (client.id !== clientId || client.deletedAt) return client
             return { ...client, deletedAt }
-          }),
-        }))
+          })
+          persistDemoClients(clients)
+          return { ...prev, clients }
+        })
       },
       restoreMatter: (matterId) => {
-        setState((prev) => ({
-          ...prev,
-          matters: prev.matters.map((m) => {
+        setState((prev) => {
+          const matters = prev.matters.map((m) => {
             if (m.id !== matterId || !m.deletedAt) return m
             return {
               ...m,
@@ -1430,70 +1434,83 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               tasks: m.tasks.map((task) => ({ ...task, deletedAt: null })),
               timeline: m.timeline.map((evt) => ({ ...evt, deletedAt: null })),
             }
-          }),
-          calendarEvents: prev.calendarEvents.map((evt) =>
+          })
+          const calendarEvents = prev.calendarEvents.map((evt) =>
             evt.matter_id === matterId ? { ...evt, deletedAt: null } : evt
-          ),
-          documents: prev.documents.map((doc) =>
+          )
+          const documents = prev.documents.map((doc) =>
             doc.matter_id === matterId ? { ...doc, deletedAt: null } : doc
-          ),
-        }))
+          )
+          persistDemoMatters(matters)
+          persistDemoCalendarEvents(calendarEvents)
+          persistDemoDocuments(documents)
+          return { ...prev, matters, calendarEvents, documents }
+        })
       },
       restoreClient: (clientId) => {
-        setState((prev) => ({
-          ...prev,
-          clients: prev.clients.map((client) =>
+        setState((prev) => {
+          const clients = prev.clients.map((client) =>
             client.id === clientId ? { ...client, deletedAt: null } : client
-          ),
-        }))
+          )
+          persistDemoClients(clients)
+          return { ...prev, clients }
+        })
       },
       permanentlyDeleteMatter: (matterId) => {
-        setState((prev) => ({
-          ...(() => {
-            const target = prev.matters.find((m) => m.id === matterId)
-            if (!target) return prev
-            const removedAt = target.deletedAt ?? new Date().toISOString()
-            const condoDiligenceByMatterId = Object.fromEntries(
-              Object.entries(prev.condoDiligenceByMatterId).filter(([k]) => k !== matterId),
-            ) as Record<string, DemoCondoDiligence>
-            const postClosingUndertakingsByMatterId = Object.fromEntries(
-              Object.entries(prev.postClosingUndertakingsByMatterId).filter(([k]) => k !== matterId),
-            ) as Record<string, DemoPostClosingUndertakingsReview>
-            return {
-              ...prev,
-              matters: prev.matters.filter((m) => m.id !== matterId),
-              calendarEvents: prev.calendarEvents.filter((evt) => evt.matter_id !== matterId),
-              documents: prev.documents.filter((doc) => doc.matter_id !== matterId),
-              clients: prev.clients.map((client) => ({
-                ...client,
-                linked_matter_ids: client.linked_matter_ids.filter((id) => id !== matterId),
-              })),
-              condoDiligenceByMatterId,
-              postClosingUndertakingsByMatterId,
-              recentlyDeletedMatters: [
-                { ...target, deletedAt: removedAt },
-                ...prev.recentlyDeletedMatters.filter((m) => m.id !== matterId),
-              ],
-            }
-          })(),
-        }))
+        setState((prev) => {
+          const target = prev.matters.find((m) => m.id === matterId)
+          if (!target) return prev
+          const removedAt = target.deletedAt ?? new Date().toISOString()
+          const condoDiligenceByMatterId = Object.fromEntries(
+            Object.entries(prev.condoDiligenceByMatterId).filter(([k]) => k !== matterId),
+          ) as Record<string, DemoCondoDiligence>
+          const postClosingUndertakingsByMatterId = Object.fromEntries(
+            Object.entries(prev.postClosingUndertakingsByMatterId).filter(([k]) => k !== matterId),
+          ) as Record<string, DemoPostClosingUndertakingsReview>
+          const matters = prev.matters.filter((m) => m.id !== matterId)
+          const calendarEvents = prev.calendarEvents.filter((evt) => evt.matter_id !== matterId)
+          const documents = prev.documents.filter((doc) => doc.matter_id !== matterId)
+          const clients = prev.clients.map((client) => ({
+            ...client,
+            linked_matter_ids: client.linked_matter_ids.filter((id) => id !== matterId),
+          }))
+          persistDemoMatters(matters)
+          persistDemoCalendarEvents(calendarEvents)
+          persistDemoDocuments(documents)
+          persistDemoClients(clients)
+          persistDemoCondoDiligence(condoDiligenceByMatterId)
+          persistDemoPostClosingUndertakingsReview(postClosingUndertakingsByMatterId)
+          return {
+            ...prev,
+            matters,
+            calendarEvents,
+            documents,
+            clients,
+            condoDiligenceByMatterId,
+            postClosingUndertakingsByMatterId,
+            recentlyDeletedMatters: [
+              { ...target, deletedAt: removedAt },
+              ...prev.recentlyDeletedMatters.filter((m) => m.id !== matterId),
+            ],
+          }
+        })
       },
       permanentlyDeleteClient: (clientId) => {
-        setState((prev) => ({
-          ...(() => {
-            const target = prev.clients.find((client) => client.id === clientId)
-            if (!target) return prev
-            const removedAt = target.deletedAt ?? new Date().toISOString()
-            return {
-              ...prev,
-              clients: prev.clients.filter((client) => client.id !== clientId),
-              recentlyDeletedClients: [
-                { ...target, deletedAt: removedAt },
-                ...prev.recentlyDeletedClients.filter((c) => c.id !== clientId),
-              ],
-            }
-          })(),
-        }))
+        setState((prev) => {
+          const target = prev.clients.find((client) => client.id === clientId)
+          if (!target) return prev
+          const removedAt = target.deletedAt ?? new Date().toISOString()
+          const clients = prev.clients.filter((client) => client.id !== clientId)
+          persistDemoClients(clients)
+          return {
+            ...prev,
+            clients,
+            recentlyDeletedClients: [
+              { ...target, deletedAt: removedAt },
+              ...prev.recentlyDeletedClients.filter((c) => c.id !== clientId),
+            ],
+          }
+        })
       },
       getIntakeLeadByToken: (token) => state.intakeLeads.find((l) => l.token === token),
       registerIntakeLead: (input) => {
@@ -1660,10 +1677,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               ? { ...existing, linked_matter_ids: [...existing.linked_matter_ids, linkedMatterId] }
               : existing
           if (client !== existing) {
-            setState((prev) => ({
-              ...prev,
-              clients: prev.clients.map((c) => (c.id === existing.id ? client : c)),
-            }))
+            setState((prev) => {
+              const clients = prev.clients.map((c) => (c.id === existing.id ? client : c))
+              persistDemoClients(clients)
+              return { ...prev, clients }
+            })
           }
           return { created: false, client }
         }
@@ -1680,20 +1698,26 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           created_at: new Date().toISOString(),
           deletedAt: null,
         }
-        setState((prev) => ({ ...prev, clients: [...prev.clients, client] }))
+        setState((prev) => {
+          const clients = [...prev.clients, client]
+          persistDemoClients(clients)
+          return { ...prev, clients }
+        })
         return { created: true, client }
       },
       linkDemoClientToMatterByFileId: (clientId, fileId) => {
         setState((prev) => {
           const matterId = prev.matters.find((m) => m.file_id === fileId && !m.deletedAt)?.id
           if (!matterId) return prev
+          const clients = prev.clients.map((client) =>
+            client.id === clientId && !client.deletedAt && !client.linked_matter_ids.includes(matterId)
+              ? { ...client, linked_matter_ids: [...client.linked_matter_ids, matterId] }
+              : client
+          )
+          persistDemoClients(clients)
           return {
             ...prev,
-            clients: prev.clients.map((client) =>
-              client.id === clientId && !client.deletedAt && !client.linked_matter_ids.includes(matterId)
-                ? { ...client, linked_matter_ids: [...client.linked_matter_ids, matterId] }
-                : client
-            ),
+            clients,
           }
         })
       },
@@ -2563,12 +2587,14 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
               ? patch.undertakings
               : existing.undertakings,
           })
+          const postClosingUndertakingsByMatterId = {
+            ...prev.postClosingUndertakingsByMatterId,
+            [id]: next,
+          }
+          persistDemoPostClosingUndertakingsReview(postClosingUndertakingsByMatterId)
           return {
             ...prev,
-            postClosingUndertakingsByMatterId: {
-              ...prev.postClosingUndertakingsByMatterId,
-              [id]: next,
-            },
+            postClosingUndertakingsByMatterId,
           }
         })
       },

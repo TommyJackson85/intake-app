@@ -117,9 +117,8 @@ test.describe('Demo stale persistence copy', () => {
     await expect(row).toBeVisible()
     await row.getByRole('button', { name: 'Archive' }).click()
     await expect(page.getByText('Noah Carter')).toHaveCount(0)
-    await expect.poll(async () => {
-      return page.evaluate(() => localStorage.getItem('lawintake-demo-clients-v1') ?? '')
-    }).toContain('deletedAt')
+    // Archive must be in storage before the next paint; a debounced write can lose it on reload.
+    expect(await page.evaluate(() => localStorage.getItem('lawintake-demo-clients-v1') ?? '')).toContain('deletedAt')
 
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Clients', exact: true })).toBeVisible()
