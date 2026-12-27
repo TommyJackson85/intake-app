@@ -3659,7 +3659,7 @@ type MatterEligibilityInput = {
 export function isFloridaPropertyAddress(address: string): boolean {
   const a = address.trim()
   if (!a) return false
-  return /\bFL\b/.test(a) || /,\s*FL(?:\s|,|$)/i.test(a)
+  return /\bFL\b/i.test(a) || /\bFlorida\b/i.test(a)
 }
 
 /** Condo unit or co-op style matter (co-op inferred from matter type until a dedicated field exists). */

@@ -22,6 +22,7 @@ import {
 describe('property tax intake (Step 2) visibility and state', () => {
   it('shows the Florida section parent question only for Florida addresses', () => {
     expect(shouldShowPropertyTaxIntakeSection('100 Main St, Orlando, FL 32801')).toBe(true)
+    expect(shouldShowPropertyTaxIntakeSection('100 Main St, Orlando, Florida 32801')).toBe(true)
     expect(shouldShowPropertyTaxIntakeSection('100 Main St, Atlanta, GA 30301')).toBe(false)
     expect(shouldShowPropertyTaxIntakeSection('')).toBe(false)
     expect(PROPERTY_TAX_INTAKE_SECTION_TITLE).toMatch(/Florida Property-Tax/i)
