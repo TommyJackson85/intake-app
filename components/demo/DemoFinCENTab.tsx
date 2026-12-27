@@ -6,6 +6,7 @@ import { useDemoStore } from '@/lib/demo/store'
 import { fincenFirmStatusBanner } from '@/lib/demo/demoFincenFirmSettings'
 import { useDemoFincenFirmSettings } from '@/lib/demo/useDemoFincenFirmSettings'
 import { isFincenEligibleMatter } from '@/lib/demo/fincenEligibility'
+import { fincenCertRecipientEmailError } from '@/lib/demo/fincenCertSandbox'
 import { FINCEN_SECTION_IDS } from '@/lib/demo/fincenReportability'
 import type { DemoMatter, FinCENPropertyInfo, FinCENReportStatus, FinCENReportingParty } from '@/lib/demo/types'
 
@@ -105,6 +106,7 @@ export default function DemoFinCENTab({ matter: matterProp }: Props) {
   const [savedKey, setSavedKey] = useState<string | null>(null)
   const [recipientName, setRecipientName] = useState(matter.buyer.name)
   const [recipientEmail, setRecipientEmail] = useState(matter.buyerEmail)
+  const [certEmailError, setCertEmailError] = useState<string | null>(null)
 
   const isRequired = isFincenEligibleMatter(matter)
   const fincen = matter.fincen
@@ -209,15 +211,29 @@ export default function DemoFinCENTab({ matter: matterProp }: Props) {
     markSaved(key)
   }
 
+  const resolvedRecipientEmail = () => recipientEmail.trim() || matter.buyerEmail.trim()
+
   const handleSendLink = () => {
+    const email = resolvedRecipientEmail()
+    const emailError = fincenCertRecipientEmailError(email)
+    if (emailError) {
+      setCertEmailError(emailError)
+      return
+    }
+    setCertEmailError(null)
     registerFinCENCertRequest({
       matterId: matter.id,
       recipientName: recipientName.trim() || matter.buyer.name,
-      recipientEmail: recipientEmail.trim() || matter.buyerEmail,
+      recipientEmail: email,
     })
   }
 
   const handleResend = () => {
+    const emailError = fincenCertRecipientEmailError(resolvedRecipientEmail())
+    if (emailError) {
+      setCertEmailError(emailError)
+      return
+    }
     cancelPendingFinCENCert(matter.id)
     handleSendLink()
   }
@@ -526,9 +542,23 @@ export default function DemoFinCENTab({ matter: matterProp }: Props) {
                   <input
                     type="email"
                     value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    onChange={(e) => {
+                      setRecipientEmail(e.target.value)
+                      if (certEmailError) setCertEmailError(null)
+                    }}
+                    aria-invalid={certEmailError ? true : undefined}
+                    aria-describedby={certEmailError ? 'fincen-cert-email-error' : undefined}
                     style={INPUT_STYLE}
                   />
+                  {certEmailError ? (
+                    <div
+                      id="fincen-cert-email-error"
+                      role="alert"
+                      style={{ marginTop: 6, color: '#842029', fontSize: 12, fontWeight: 800 }}
+                    >
+                      {certEmailError}
+                    </div>
+                  ) : null}
                 </div>
                 <button
                   type="button"

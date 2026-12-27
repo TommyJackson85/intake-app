@@ -19,7 +19,7 @@ import {
 import { isRecordDate, staffInitials } from '@/lib/demo/payoffMortgageRecords'
 import { notifyDemoFincenFirmSettingsChanged } from '@/lib/demo/demoFincenFirmSettings'
 import { demoClientIntakeIsValid } from '@/lib/demo/demoIntakeValidation'
-import { normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
+import { fincenCertRecipientEmailError, normalizeSandboxTin } from '@/lib/demo/fincenCertSandbox'
 import type {
   DemoFinCEN,
   DemoFinCENCertRequest,
@@ -1844,6 +1844,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         }))
       },
       registerFinCENCertRequest: ({ matterId, recipientName, recipientEmail }) => {
+        if (fincenCertRecipientEmailError(recipientEmail)) {
+          return { token: '', certUrl: '' }
+        }
         const token = `fincen-cert-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
         const certUrl = `/demo/fincen-cert/${token}`
         const reqId = `fincen-cert-req-${Date.now()}`

@@ -39,3 +39,13 @@ export function normalizeSandboxTin(value: string): string | null {
 export function sandboxTinIsValid(value: string): boolean {
   return normalizeSandboxTin(value) !== null
 }
+
+const FINCEN_CERT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Error copy when a certification link would be sent to a missing or invalid email. */
+export function fincenCertRecipientEmailError(email: string): string | null {
+  const trimmed = email.trim()
+  if (!trimmed) return 'Enter an email address.'
+  if (!FINCEN_CERT_EMAIL_PATTERN.test(trimmed)) return 'Enter a valid email address.'
+  return null
+}
