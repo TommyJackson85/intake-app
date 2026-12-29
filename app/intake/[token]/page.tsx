@@ -187,6 +187,10 @@ export default function IntakeTokenPage({ params }: { params: Promise<{ token: s
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          clientFullName: fullName,
+          clientEmail: email,
+          clientPhone: phone,
+          propertyAddress,
           intakeDataPatch: {
             matterDescription,
             targetClosingDate,

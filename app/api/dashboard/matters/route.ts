@@ -15,7 +15,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from('matters')
       .select(
-        'id, created_at, status, matter_type, property_address, expected_closing_date, client:clients(id, full_name, email)'
+        'id, created_at, status, matter_type, property_address, expected_closing_date, file_id, client:clients(id, full_name, email)'
       )
       .eq('firm_id', current.profile.firm_id)
       .neq('status', 'closed')

@@ -104,6 +104,7 @@ export function matterStageColor(status: string | null | undefined): string {
 }
 
 export function intakeStatusLabel(status: string | null | undefined): string {
+  if (status === 'converted') return 'Matter opened'
   if (isIntakeStatus(status)) return INTAKE_STATUS_LABELS[status]
   return status?.trim() || INTAKE_STATUS_LABELS.new
 }
