@@ -120,6 +120,12 @@ export function parseMatterFilePatch(body: unknown): { patch: LiveMatterFilePatc
   return { patch, error: null }
 }
 
+/** Keeps the original close time on later saves, and clears it when the matter is reopened. */
+export function closedAtForStatus(status: unknown, currentClosedAt: string | null, now: Date): string | null {
+  if (status !== 'closed') return null
+  return currentClosedAt ?? now.toISOString()
+}
+
 export function transactionTypeFromMatterType(matterType: string | null | undefined): string | null {
   const value = matterType?.toLowerCase() ?? ''
   if (!value) return null

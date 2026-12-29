@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  closedAtForStatus,
   matterFileSeedFromIntake,
   noteBodyError,
   parseMatterFilePatch,
@@ -39,6 +40,13 @@ describe('live matter file', () => {
       buyer_name: 'Buyer Slice',
       special_notes: 'Condo purchase',
     })
+  })
+
+  it('keeps the first close time and clears it on reopen', () => {
+    const now = new Date('2026-12-29T12:00:00.000Z')
+    expect(closedAtForStatus('closed', null, now)).toBe('2026-12-29T12:00:00.000Z')
+    expect(closedAtForStatus('closed', '2026-12-01T00:00:00.000Z', now)).toBe('2026-12-01T00:00:00.000Z')
+    expect(closedAtForStatus('open', '2026-12-01T00:00:00.000Z', now)).toBeNull()
   })
 
   it('requires note and task text', () => {

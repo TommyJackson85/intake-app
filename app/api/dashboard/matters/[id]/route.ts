@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireStaffUser } from '@/lib/server/requireStaff'
 import { loadFirmMatter, LIVE_MATTER_FILE_SELECT } from '@/lib/server/liveMatterAccess'
 import { logAuditEvent } from '@/lib/auditLog'
-import { parseMatterFilePatch } from '@/lib/liveMatterFile'
+import { closedAtForStatus, parseMatterFilePatch } from '@/lib/liveMatterFile'
 
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -70,7 +70,9 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     const update = {
       ...parsed.patch,
       updated_at: new Date().toISOString(),
-      closed_at: parsed.patch.status === 'closed' ? new Date().toISOString() : matter.closed_at,
+      ...('status' in parsed.patch
+        ? { closed_at: closedAtForStatus(parsed.patch.status, matter.closed_at, new Date()) }
+        : {}),
     } as Record<string, unknown>
 
     const { data: updated, error: updateError } = await supabase
