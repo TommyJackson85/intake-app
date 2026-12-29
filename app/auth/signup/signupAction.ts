@@ -1,7 +1,8 @@
 // app/auth/signup/signupAction.ts
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { authRedirectUrl } from '@/lib/authRedirect';
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@/lib/database.types';
@@ -66,11 +67,18 @@ export async function signUpAction(options: SignUpOptions) {
   }
   
   const supabase = await getServerSupabase();
+  const headerStore = await headers();
+  const requestHost = headerStore.get('x-forwarded-host') || headerStore.get('host');
+  const requestProto = headerStore.get('x-forwarded-proto') || 'https';
+  const requestOrigin = requestHost ? `${requestProto}://${requestHost}` : 'https://intake-app-dun.vercel.app';
   
   // 1. Create the auth user (trigger will auto-create profile)
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
+    options: {
+      emailRedirectTo: authRedirectUrl(requestOrigin, '/auth/signin'),
+    },
   });
 
   if (error) {

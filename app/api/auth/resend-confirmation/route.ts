@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { rateLimit } from '@/lib/rate-limit'
+import { authRedirectUrl } from '@/lib/authRedirect'
 import {
   confirmationResendMessage,
   confirmationResendStatus,
@@ -71,9 +72,13 @@ export async function POST(request: Request) {
       return json({ error: confirmationResendMessage(status) }, status === 'not_found' ? 404 : 409)
     }
 
+    const requestOrigin = request.headers.get('origin') || new URL(request.url).origin
     const { error: resendError } = await supabase.auth.resend({
       type: 'signup',
       email,
+      options: {
+        emailRedirectTo: authRedirectUrl(requestOrigin, '/auth/signin'),
+      },
     })
 
     if (resendError) {

@@ -60,6 +60,10 @@ describe('POST /api/auth/resend-confirmation', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(resend).toHaveBeenCalledWith({ type: 'signup', email: 'pending@example.com' })
+    expect(resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'pending@example.com',
+      options: { emailRedirectTo: 'http://localhost/auth/signin' },
+    })
   })
 })

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createSupabaseBrowserClient } from '@/lib/browserClient'
+import { authRedirectUrl } from '@/lib/authRedirect'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -23,7 +24,7 @@ export default function ForgotPasswordPage() {
     setError('')
     setLoading(true)
     try {
-      const redirectTo = `${window.location.origin}/auth/reset-password`
+      const redirectTo = authRedirectUrl(window.location.origin, '/auth/reset-password')
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo })
       if (resetError) {
         setError(resetError.message)
