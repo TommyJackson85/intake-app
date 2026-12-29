@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { useAuth } from '@/lib/auth-context'
 import { liveMatterStatusLabel } from '@/lib/status'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useEffect, useState } from 'react'
 
 type MatterRow = {
   id: string
@@ -14,12 +14,15 @@ type MatterRow = {
   property_address: string | null
   expected_closing_date: string | null
   file_id: string | null
+  archived_at: string | null
   client: { id: string; full_name: string; email: string } | null
 }
 
-export default function MattersPage() {
+function MattersPageContent() {
   const { profile, loading: authLoading } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const archived = searchParams.get('scope') === 'archived'
   const [matters, setMatters] = useState<MatterRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,7 +39,7 @@ export default function MattersPage() {
       setLoading(true)
       setError('')
       try {
-        const res = await fetch('/api/dashboard/matters')
+        const res = await fetch(`/api/dashboard/matters${archived ? '?scope=archived' : ''}`)
         const body = await res.json().catch(() => null)
         if (!res.ok) throw new Error(body?.error || 'Failed to load matters')
         setMatters((body?.matters || []) as MatterRow[])
@@ -47,7 +50,7 @@ export default function MattersPage() {
       }
     }
     load()
-  }, [profile?.firm_id])
+  }, [profile?.firm_id, archived])
 
   if (authLoading || !profile?.firm_id) {
     return <div style={{ padding: '20px', textAlign: 'center' }}>Loading...</div>
@@ -59,22 +62,30 @@ export default function MattersPage() {
         <div>
           <h1 style={{ marginBottom: '6px', fontSize: '32px' }}>Matters</h1>
           <p style={{ margin: 0, color: '#627c71' }}>
-            Open matters for your firm.
+            {archived ? 'Archived matters for your firm.' : 'Open matters for your firm.'}
           </p>
         </div>
-        <Link
-          href="/dashboard/matters/new"
-          style={{
-            background: '#208096',
-            color: 'white',
-            padding: '12px 18px',
-            borderRadius: '6px',
-            textDecoration: 'none',
-            fontWeight: 800,
-          }}
-        >
-          + 
-        </Link>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <Link
+            href={archived ? '/dashboard/matters' : '/dashboard/matters?scope=archived'}
+            style={{ color: '#208096', fontWeight: 700, textDecoration: 'none' }}
+          >
+            {archived ? 'Show open matters' : 'Show archived'}
+          </Link>
+          <Link
+            href="/dashboard/matters/new"
+            style={{
+              background: '#208096',
+              color: 'white',
+              padding: '12px 18px',
+              borderRadius: '6px',
+              textDecoration: 'none',
+              fontWeight: 800,
+            }}
+          >
+            + New matter
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -88,7 +99,7 @@ export default function MattersPage() {
           <div style={{ padding: '20px', color: '#627c71' }}>Loading…</div>
         ) : matters.length === 0 ? (
           <div style={{ padding: '24px', color: '#627c71' }}>
-            No open matters yet.
+            {archived ? 'No archived matters.' : 'No open matters yet.'}
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -119,14 +130,24 @@ export default function MattersPage() {
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {m.expected_closing_date ? new Date(m.expected_closing_date).toLocaleDateString() : '—'}
                   </td>
-                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>{liveMatterStatusLabel(m.status)}</td>
+                  <td style={{ padding: '14px', color: '#627c71', fontWeight: 800 }}>
+                    {m.archived_at ? 'Archived' : liveMatterStatusLabel(m.status)}
+                  </td>
                   <td style={{ padding: '14px' }}>
-                    <Link
-                      href={`/dashboard/matters/${m.id}/client-preview`}
-                      style={{ color: '#208096', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
-                    >
-                      Preview client view
-                    </Link>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <Link
+                        href={`/dashboard/matters/${m.id}`}
+                        style={{ color: '#208096', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
+                      >
+                        Open file
+                      </Link>
+                      <Link
+                        href={`/dashboard/matters/${m.id}/client-preview`}
+                        style={{ color: '#208096', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
+                      >
+                        Preview client view
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -135,5 +156,13 @@ export default function MattersPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function MattersPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: '20px', textAlign: 'center' }}>Loading...</div>}>
+      <MattersPageContent />
+    </Suspense>
   )
 }

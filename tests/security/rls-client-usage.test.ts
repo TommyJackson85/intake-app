@@ -27,6 +27,12 @@ describe('RLS and Supabase client usage', () => {
       'app/api/dashboard/intakes/[id]/conflict-check/route.ts',
       'app/api/dashboard/intakes/[id]/open-matter/route.ts',
       'app/api/dashboard/matters/[id]/client-preview-data/route.ts',
+      'app/api/dashboard/matters/[id]/route.ts',
+      'app/api/dashboard/matters/[id]/notes/route.ts',
+      'app/api/dashboard/matters/[id]/tasks/route.ts',
+      'app/api/dashboard/matters/[id]/tasks/[taskId]/route.ts',
+      'app/api/dashboard/matters/[id]/archive/route.ts',
+      'app/api/dashboard/matters/[id]/restore/route.ts',
       'app/api/clients/route.ts',
       'app/api/auth/accept-terms/route.ts',
       'app/api/auth/leave-demo-firm/route.ts',
@@ -39,7 +45,7 @@ describe('RLS and Supabase client usage', () => {
         `${file} should NOT use createSupabaseServerClientStrict (use getServerSupabase for RLS)`
       ).toBe(false)
       expect(
-        content.includes('getServerSupabase'),
+        content.includes('getServerSupabase') || content.includes('loadFirmMatter'),
         `${file} should use getServerSupabase for user-facing data access`
       ).toBe(true)
     }
@@ -63,6 +69,12 @@ describe('RLS and Supabase client usage', () => {
         `${file} should guard with isSudoEnabled()`
       ).toBe(true)
     }
+  })
+
+  it('matter file access helper uses getServerSupabase', () => {
+    const content = readRouteFile('lib/server/liveMatterAccess.ts')
+    expect(content.includes('createSupabaseServerClientStrict')).toBe(false)
+    expect(content.includes('getServerSupabase')).toBe(true)
   })
 
   it('getCurrentUserServer uses getServerSupabase for non-impersonation profile/firm fetch', () => {

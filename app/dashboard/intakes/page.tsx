@@ -80,7 +80,7 @@ function IntakeMatterActions({ intake, onChanged }: { intake: IntakeRow; onChang
   if (intake.linked_matter_id || intake.status === 'converted') {
     return (
       <Link
-        href="/dashboard/matters"
+        href={intake.linked_matter_id ? `/dashboard/matters/${intake.linked_matter_id}` : '/dashboard/matters'}
         style={{ color: '#208096', fontSize: '13px', fontWeight: 600, textDecoration: 'none' }}
       >
         View matter
