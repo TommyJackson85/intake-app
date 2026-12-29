@@ -59,58 +59,96 @@ CREATE INDEX IF NOT EXISTS matters_firm_archived_idx ON public.matters (firm_id,
 ALTER TABLE public.matter_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.matter_tasks ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Users can read matter notes for own firm" ON public.matter_notes;
-CREATE POLICY "Users can read matter notes for own firm"
+-- Notes and tasks are internal: client-role profiles are excluded, and the parent
+-- matter must belong to the same firm as the row.
+DROP POLICY IF EXISTS "Staff can read matter notes for own firm" ON public.matter_notes;
+CREATE POLICY "Staff can read matter notes for own firm"
   ON public.matter_notes FOR SELECT TO authenticated
   USING (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_notes.matter_id AND m.firm_id = matter_notes.firm_id
     )
   );
 
-DROP POLICY IF EXISTS "Users can insert matter notes for own firm" ON public.matter_notes;
-CREATE POLICY "Users can insert matter notes for own firm"
+DROP POLICY IF EXISTS "Staff can insert matter notes for own firm" ON public.matter_notes;
+CREATE POLICY "Staff can insert matter notes for own firm"
   ON public.matter_notes FOR INSERT TO authenticated
   WITH CHECK (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_notes.matter_id AND m.firm_id = matter_notes.firm_id
     )
   );
 
-DROP POLICY IF EXISTS "Users can read matter tasks for own firm" ON public.matter_tasks;
-CREATE POLICY "Users can read matter tasks for own firm"
+DROP POLICY IF EXISTS "Staff can read matter tasks for own firm" ON public.matter_tasks;
+CREATE POLICY "Staff can read matter tasks for own firm"
   ON public.matter_tasks FOR SELECT TO authenticated
   USING (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_tasks.matter_id AND m.firm_id = matter_tasks.firm_id
     )
   );
 
-DROP POLICY IF EXISTS "Users can insert matter tasks for own firm" ON public.matter_tasks;
-CREATE POLICY "Users can insert matter tasks for own firm"
+DROP POLICY IF EXISTS "Staff can insert matter tasks for own firm" ON public.matter_tasks;
+CREATE POLICY "Staff can insert matter tasks for own firm"
   ON public.matter_tasks FOR INSERT TO authenticated
   WITH CHECK (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_tasks.matter_id AND m.firm_id = matter_tasks.firm_id
     )
   );
 
-DROP POLICY IF EXISTS "Users can update matter tasks for own firm" ON public.matter_tasks;
-CREATE POLICY "Users can update matter tasks for own firm"
+DROP POLICY IF EXISTS "Staff can update matter tasks for own firm" ON public.matter_tasks;
+CREATE POLICY "Staff can update matter tasks for own firm"
   ON public.matter_tasks FOR UPDATE TO authenticated
   USING (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_tasks.matter_id AND m.firm_id = matter_tasks.firm_id
     )
   )
   WITH CHECK (
     firm_id IN (
       SELECT firm_id FROM public.profiles
-      WHERE id = auth.uid() AND firm_id IS NOT NULL
+      WHERE id = auth.uid()
+        AND firm_id IS NOT NULL
+        AND COALESCE(role, 'lawyer') <> 'client'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.matters m
+      WHERE m.id = matter_tasks.matter_id AND m.firm_id = matter_tasks.firm_id
     )
   );
