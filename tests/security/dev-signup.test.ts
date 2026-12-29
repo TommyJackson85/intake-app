@@ -9,6 +9,9 @@ vi.mock('next/headers', () => ({
     get: () => undefined,
     set: () => undefined,
   }),
+  headers: async () => ({
+    get: () => null,
+  }),
 }))
 
 vi.mock('@supabase/ssr', () => ({
