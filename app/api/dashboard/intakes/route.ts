@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     let query = supabase
       .from('leads')
       .select(
-        'id, created_at, updated_at, status, client_full_name, client_email, client_phone, matter_type, property_address, assigned_to_user_id, submitted_at, last_client_activity_at'
+        'id, created_at, updated_at, status, client_full_name, client_email, client_phone, matter_type, property_address, assigned_to_user_id, submitted_at, last_client_activity_at, conflict_check_status, conflict_check_note, conflict_check_completed_at, linked_client_id, linked_matter_id, archived_at'
       )
       .eq('firm_id', current.profile.firm_id)
       .order('created_at', { ascending: false })

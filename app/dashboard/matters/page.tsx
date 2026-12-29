@@ -13,6 +13,7 @@ type MatterRow = {
   matter_type: string
   property_address: string | null
   expected_closing_date: string | null
+  file_id: string | null
   client: { id: string; full_name: string; email: string } | null
 }
 
@@ -108,8 +109,12 @@ export default function MattersPage() {
                     <div style={{ color: '#627c71', fontSize: '12px', fontWeight: 600 }}>{m.client?.email || ''}</div>
                   </td>
                   <td style={{ padding: '14px', color: '#134252' }}>
-                    <div style={{ fontWeight: 800 }}>{m.matter_type}</div>
-                    <div style={{ color: '#627c71', fontSize: '12px' }}>{m.property_address || ''}</div>
+                    <div style={{ fontWeight: 800 }}>{m.file_id || m.matter_type}</div>
+                    <div style={{ color: '#627c71', fontSize: '12px' }}>
+                      {m.file_id ? m.matter_type : ''}
+                      {m.file_id && m.property_address ? ' · ' : ''}
+                      {m.property_address || ''}
+                    </div>
                   </td>
                   <td style={{ padding: '14px', color: '#627c71' }}>
                     {m.expected_closing_date ? new Date(m.expected_closing_date).toLocaleDateString() : '—'}

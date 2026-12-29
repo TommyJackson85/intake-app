@@ -144,16 +144,24 @@ export async function POST(request: Request, ctx: { params: Promise<{ token: str
     const existing = (lead.intake_data ?? {}) as Record<string, unknown>
     const merged = { ...existing, ...intakeDataPatch }
 
+    const client_full_name = typeof body.clientFullName === 'string' ? body.clientFullName.trim() : undefined
+    const client_email = typeof body.clientEmail === 'string' ? body.clientEmail.trim() : undefined
+    const client_phone = typeof body.clientPhone === 'string' ? body.clientPhone.trim() : undefined
+    const property_address = typeof body.propertyAddress === 'string' ? body.propertyAddress.trim() : undefined
+
     const now = new Date().toISOString()
-    const { error } = await admin
-      .from('leads')
-      .update({
-        intake_data: merged,
-        status: 'submitted',
-        submitted_at: now,
-        last_client_activity_at: now,
-      })
-      .eq('id', lead.id)
+    const update: Record<string, unknown> = {
+      intake_data: merged,
+      status: 'submitted',
+      submitted_at: now,
+      last_client_activity_at: now,
+    }
+    if (client_full_name !== undefined) update.client_full_name = client_full_name || null
+    if (client_email) update.client_email = client_email
+    if (client_phone !== undefined) update.client_phone = client_phone || null
+    if (property_address !== undefined) update.property_address = property_address || null
+
+    const { error } = await admin.from('leads').update(update).eq('id', lead.id)
 
     if (error) {
       console.error('[intake POST] submit error', error)

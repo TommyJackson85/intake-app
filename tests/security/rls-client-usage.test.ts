@@ -24,6 +24,8 @@ describe('RLS and Supabase client usage', () => {
       'app/api/dashboard/matters/route.ts',
       'app/api/dashboard/intakes/[id]/client-preview-data/route.ts',
       'app/api/dashboard/intakes/[id]/send-link/route.ts',
+      'app/api/dashboard/intakes/[id]/conflict-check/route.ts',
+      'app/api/dashboard/intakes/[id]/open-matter/route.ts',
       'app/api/dashboard/matters/[id]/client-preview-data/route.ts',
       'app/api/clients/route.ts',
       'app/api/auth/accept-terms/route.ts',

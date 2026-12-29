@@ -242,6 +242,12 @@ export type Database = {
           status: string
           submitted_at: string | null
           updated_at: string
+          archived_at: string | null
+          conflict_check_status: string
+          conflict_check_note: string | null
+          conflict_check_completed_at: string | null
+          linked_client_id: string | null
+          linked_matter_id: string | null
         }
         Insert: {
           assigned_to_user_id?: string | null
@@ -262,6 +268,12 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           updated_at?: string
+          archived_at?: string | null
+          conflict_check_status?: string
+          conflict_check_note?: string | null
+          conflict_check_completed_at?: string | null
+          linked_client_id?: string | null
+          linked_matter_id?: string | null
         }
         Update: {
           assigned_to_user_id?: string | null
@@ -282,6 +294,12 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           updated_at?: string
+          archived_at?: string | null
+          conflict_check_status?: string
+          conflict_check_note?: string | null
+          conflict_check_completed_at?: string | null
+          linked_client_id?: string | null
+          linked_matter_id?: string | null
         }
         Relationships: [
           {
@@ -392,6 +410,8 @@ export type Database = {
           property_address: string | null
           status: string | null
           updated_at: string | null
+          file_id: string | null
+          source_lead_id: string | null
         }
         Insert: {
           client_id: string
@@ -409,6 +429,8 @@ export type Database = {
           property_address?: string | null
           status?: string | null
           updated_at?: string | null
+          file_id?: string | null
+          source_lead_id?: string | null
         }
         Update: {
           client_id?: string
@@ -425,6 +447,8 @@ export type Database = {
           opened_at?: string | null
           property_address?: string | null
           status?: string | null
+          file_id?: string | null
+          source_lead_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
