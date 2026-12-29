@@ -472,6 +472,110 @@ export type Database = {
           },
         ]
       }
+      matter_file_details: {
+        Row: {
+          assigned_attorney: string | null
+          assigned_paralegal: string | null
+          buyer_agent: string | null
+          buyer_email: string | null
+          buyer_name: string | null
+          buyer_phone: string | null
+          contract_date: string | null
+          financing_deadline: string | null
+          financing_type: string | null
+          firm_id: string
+          hoa_flag: boolean
+          inspection_deadline: string | null
+          lender_email: string | null
+          lender_name: string | null
+          listing_agent: string | null
+          loan_number: string | null
+          matter_id: string
+          possession_date: string | null
+          property_county: string | null
+          property_type: string | null
+          purchase_price: number | null
+          referral_source: string | null
+          seller_email: string | null
+          seller_name: string | null
+          seller_phone: string | null
+          special_notes: string | null
+          title_commitment_deadline: string | null
+          transaction_type: string | null
+          updated_at: string
+        }
+        Insert: {
+          assigned_attorney?: string | null
+          assigned_paralegal?: string | null
+          buyer_agent?: string | null
+          buyer_email?: string | null
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          contract_date?: string | null
+          financing_deadline?: string | null
+          financing_type?: string | null
+          firm_id: string
+          hoa_flag?: boolean
+          inspection_deadline?: string | null
+          lender_email?: string | null
+          lender_name?: string | null
+          listing_agent?: string | null
+          loan_number?: string | null
+          matter_id: string
+          possession_date?: string | null
+          property_county?: string | null
+          property_type?: string | null
+          purchase_price?: number | null
+          referral_source?: string | null
+          seller_email?: string | null
+          seller_name?: string | null
+          seller_phone?: string | null
+          special_notes?: string | null
+          title_commitment_deadline?: string | null
+          transaction_type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assigned_attorney?: string | null
+          assigned_paralegal?: string | null
+          buyer_agent?: string | null
+          buyer_email?: string | null
+          buyer_name?: string | null
+          buyer_phone?: string | null
+          contract_date?: string | null
+          financing_deadline?: string | null
+          financing_type?: string | null
+          firm_id?: string
+          hoa_flag?: boolean
+          inspection_deadline?: string | null
+          lender_email?: string | null
+          lender_name?: string | null
+          listing_agent?: string | null
+          loan_number?: string | null
+          matter_id?: string
+          possession_date?: string | null
+          property_county?: string | null
+          property_type?: string | null
+          purchase_price?: number | null
+          referral_source?: string | null
+          seller_email?: string | null
+          seller_name?: string | null
+          seller_phone?: string | null
+          special_notes?: string | null
+          title_commitment_deadline?: string | null
+          transaction_type?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_file_details_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: true
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matters: {
         Row: {
           client_id: string
@@ -491,32 +595,6 @@ export type Database = {
           updated_at: string | null
           file_id: string | null
           source_lead_id: string | null
-          property_county: string | null
-          property_type: string | null
-          transaction_type: string | null
-          purchase_price: number | null
-          financing_type: string | null
-          lender_name: string | null
-          lender_email: string | null
-          loan_number: string | null
-          buyer_name: string | null
-          buyer_email: string | null
-          buyer_phone: string | null
-          seller_name: string | null
-          seller_email: string | null
-          seller_phone: string | null
-          buyer_agent: string | null
-          listing_agent: string | null
-          assigned_attorney: string | null
-          assigned_paralegal: string | null
-          contract_date: string | null
-          inspection_deadline: string | null
-          financing_deadline: string | null
-          title_commitment_deadline: string | null
-          possession_date: string | null
-          hoa_flag: boolean
-          referral_source: string | null
-          special_notes: string | null
           archived_at: string | null
         }
         Insert: {
@@ -537,32 +615,6 @@ export type Database = {
           updated_at?: string | null
           file_id?: string | null
           source_lead_id?: string | null
-          property_county?: string | null
-          property_type?: string | null
-          transaction_type?: string | null
-          purchase_price?: number | null
-          financing_type?: string | null
-          lender_name?: string | null
-          lender_email?: string | null
-          loan_number?: string | null
-          buyer_name?: string | null
-          buyer_email?: string | null
-          buyer_phone?: string | null
-          seller_name?: string | null
-          seller_email?: string | null
-          seller_phone?: string | null
-          buyer_agent?: string | null
-          listing_agent?: string | null
-          assigned_attorney?: string | null
-          assigned_paralegal?: string | null
-          contract_date?: string | null
-          inspection_deadline?: string | null
-          financing_deadline?: string | null
-          title_commitment_deadline?: string | null
-          possession_date?: string | null
-          hoa_flag?: boolean
-          referral_source?: string | null
-          special_notes?: string | null
           archived_at?: string | null
         }
         Update: {
@@ -583,32 +635,6 @@ export type Database = {
           file_id?: string | null
           source_lead_id?: string | null
           updated_at?: string | null
-          property_county?: string | null
-          property_type?: string | null
-          transaction_type?: string | null
-          purchase_price?: number | null
-          financing_type?: string | null
-          lender_name?: string | null
-          lender_email?: string | null
-          loan_number?: string | null
-          buyer_name?: string | null
-          buyer_email?: string | null
-          buyer_phone?: string | null
-          seller_name?: string | null
-          seller_email?: string | null
-          seller_phone?: string | null
-          buyer_agent?: string | null
-          listing_agent?: string | null
-          assigned_attorney?: string | null
-          assigned_paralegal?: string | null
-          contract_date?: string | null
-          inspection_deadline?: string | null
-          financing_deadline?: string | null
-          title_commitment_deadline?: string | null
-          possession_date?: string | null
-          hoa_flag?: boolean
-          referral_source?: string | null
-          special_notes?: string | null
           archived_at?: string | null
         }
         Relationships: [

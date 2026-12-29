@@ -7,7 +7,7 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(12);
 
 SELECT has_column('public', 'matters', 'archived_at', 'matters can be archived');
-SELECT has_column('public', 'matters', 'buyer_name', 'matters store the buyer name');
+SELECT has_table('public', 'matter_file_details', 'internal matter file fields are stored separately');
 
 INSERT INTO auth.users (id, email) VALUES
   ('a1000000-0000-0000-0000-000000000001', 'mf-staff-a@example.com'),

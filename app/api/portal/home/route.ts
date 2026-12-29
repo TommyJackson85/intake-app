@@ -14,7 +14,7 @@ export async function GET() {
     if (!clientId) return NextResponse.json({ error: 'Client profile not linked' }, { status: 400 })
 
     const supabase = await getServerSupabase()
-    // RLS: client portal user sees only their client row and that firm's matters
+    // RLS: client portal user sees only their own client row and matters
     const [{ data: client }, { data: matters }] = await Promise.all([
       supabase.from('clients').select('id, full_name, email, phone, firm_id').eq('id', clientId).single(),
       supabase

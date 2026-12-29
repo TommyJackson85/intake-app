@@ -137,6 +137,14 @@ export async function POST(request: Request) {
           opened_at: now.toISOString(),
           created_by_user_id: staff.current.profile.id,
           file_id: fileId,
+        })
+        .select('id, file_id')
+        .single()
+
+      if (!insertError && created) {
+        const { error: detailsError } = await supabase.from('matter_file_details').insert({
+          matter_id: created.id,
+          firm_id: staff.firmId,
           transaction_type:
             typeof seed.transaction_type === 'string' ? seed.transaction_type : transactionTypeFromMatterType(matterType),
           buyer_name: typeof seed.buyer_name === 'string' ? seed.buyer_name : null,
@@ -146,10 +154,10 @@ export async function POST(request: Request) {
           seller_email: typeof seed.seller_email === 'string' ? seed.seller_email : null,
           seller_phone: typeof seed.seller_phone === 'string' ? seed.seller_phone : null,
         })
-        .select('id, file_id')
-        .single()
-
-      if (!insertError && created) {
+        if (detailsError) {
+          console.error('[dashboard/matters] details insert error', detailsError)
+          return NextResponse.json({ error: 'Failed to create matter file' }, { status: 500 })
+        }
         await logAuditEvent(staff.firmId, staff.current.authUser.id, 'matter_created', 'matter', created.id, {
           file_id: created.file_id,
         })

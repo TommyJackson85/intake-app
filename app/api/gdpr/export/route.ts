@@ -5,7 +5,7 @@
  * Uses the Supabase session and the signed-in profile firm_id.
  */
 
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/serverSupabase';
 import { getCurrentUserServer } from '@/lib/server/current-user';
 import { logGDPRExport } from '@/lib/auditLog';
@@ -25,6 +25,9 @@ export async function GET(_request: NextRequest) {
     }
     if (!current.profile.firm_id) {
       return badRequestResponse('Firm required');
+    }
+    if ((current.profile.role ?? 'lawyer') === 'client') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const firmId = current.profile.firm_id;

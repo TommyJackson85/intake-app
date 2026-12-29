@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireStaffUser } from '@/lib/server/requireStaff'
-import { loadFirmMatter, LIVE_MATTER_FILE_SELECT } from '@/lib/server/liveMatterAccess'
+import { loadFirmMatter, splitMatterFilePatch } from '@/lib/server/liveMatterAccess'
 import { logAuditEvent } from '@/lib/auditLog'
 import { closedAtForStatus, parseMatterFilePatch } from '@/lib/liveMatterFile'
 
@@ -67,13 +67,14 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       return NextResponse.json({ error: 'Restore this matter before editing the file.' }, { status: 409 })
     }
 
+    const { matterPatch, detailPatch } = splitMatterFilePatch(parsed.patch)
     const update = {
-      ...parsed.patch,
+      ...matterPatch,
       updated_at: new Date().toISOString(),
       ...('status' in parsed.patch
         ? { closed_at: closedAtForStatus(parsed.patch.status, matter.closed_at, new Date()) }
         : {}),
-    } as Record<string, unknown>
+    }
 
     const { data: updated, error: updateError } = await supabase
       .from('matters')
@@ -81,7 +82,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       .eq('id', id)
       .eq('firm_id', staff.firmId)
       .is('archived_at', null)
-      .select(LIVE_MATTER_FILE_SELECT)
+      .select('id')
       .maybeSingle()
 
     if (updateError) {
@@ -90,9 +91,27 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     }
     if (!updated) return NextResponse.json({ error: 'Restore this matter before editing the file.' }, { status: 409 })
 
+    if (Object.keys(detailPatch).length > 0) {
+      const { error: detailsError } = await supabase.from('matter_file_details').upsert({
+        matter_id: id,
+        firm_id: staff.firmId,
+        ...detailPatch,
+        updated_at: new Date().toISOString(),
+      })
+      if (detailsError) {
+        console.error('[matter file] details update error', detailsError)
+        return NextResponse.json({ error: 'Failed to save matter file' }, { status: 500 })
+      }
+    }
+
+    const reloaded = await loadFirmMatter(staff.firmId, id)
+    if (reloaded.error || !reloaded.matter) {
+      return NextResponse.json({ error: 'Failed to load matter file' }, { status: 500 })
+    }
+
     await logAuditEvent(staff.firmId, staff.current.authUser.id, 'matter_file_updated', 'matter', id)
 
-    return NextResponse.json({ success: true, matter: updated })
+    return NextResponse.json({ success: true, matter: reloaded.matter })
   } catch (e) {
     console.error('[matter file] update error', e)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

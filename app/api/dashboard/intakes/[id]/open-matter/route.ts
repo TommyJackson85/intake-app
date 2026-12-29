@@ -151,6 +151,14 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
             created_by_user_id: staff.current.profile.id,
             file_id: fileId,
             source_lead_id: id,
+          })
+          .select('id, file_id')
+          .single()
+
+        if (!matterError && createdMatter) {
+          const { error: detailsError } = await supabase.from('matter_file_details').insert({
+            matter_id: createdMatter.id,
+            firm_id: staff.firmId,
             transaction_type: typeof seed.transaction_type === 'string' ? seed.transaction_type : null,
             special_notes: typeof seed.special_notes === 'string' ? seed.special_notes : null,
             buyer_name: typeof seed.buyer_name === 'string' ? seed.buyer_name : null,
@@ -160,10 +168,10 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
             seller_email: typeof seed.seller_email === 'string' ? seed.seller_email : null,
             seller_phone: typeof seed.seller_phone === 'string' ? seed.seller_phone : null,
           })
-          .select('id, file_id')
-          .single()
-
-        if (!matterError && createdMatter) {
+          if (detailsError) {
+            console.error('[open-matter] details insert error', detailsError)
+            return NextResponse.json({ error: 'Failed to open matter file' }, { status: 500 })
+          }
           matterId = createdMatter.id
           fileId = createdMatter.file_id
           break
