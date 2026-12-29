@@ -12,6 +12,7 @@ import {
   openMatterBlockReason,
   type LiveIntakeLeadGate,
 } from '@/lib/liveIntakeMatter'
+import { matterFileSeedFromIntake } from '@/lib/liveMatterFile'
 
 const LEAD_SELECT =
   'id, firm_id, status, submitted_at, conflict_check_status, linked_client_id, linked_matter_id, archived_at, client_email, client_full_name, client_phone, matter_type, property_address, intake_data'
@@ -130,6 +131,13 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
 
       for (let attempt = 0; attempt < 5 && !matterId; attempt += 1) {
         fileId = buildLiveFileId(now, sequence)
+        const seed = matterFileSeedFromIntake({
+          matterType: lead.matter_type,
+          clientName: lead.client_full_name,
+          clientEmail: lead.client_email,
+          clientPhone: lead.client_phone,
+          intakeData: gate.intake_data,
+        })
         const { data: createdMatter, error: matterError } = await supabase
           .from('matters')
           .insert({
@@ -148,6 +156,22 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
           .single()
 
         if (!matterError && createdMatter) {
+          const { error: detailsError } = await supabase.from('matter_file_details').insert({
+            matter_id: createdMatter.id,
+            firm_id: staff.firmId,
+            transaction_type: typeof seed.transaction_type === 'string' ? seed.transaction_type : null,
+            special_notes: typeof seed.special_notes === 'string' ? seed.special_notes : null,
+            buyer_name: typeof seed.buyer_name === 'string' ? seed.buyer_name : null,
+            buyer_email: typeof seed.buyer_email === 'string' ? seed.buyer_email : null,
+            buyer_phone: typeof seed.buyer_phone === 'string' ? seed.buyer_phone : null,
+            seller_name: typeof seed.seller_name === 'string' ? seed.seller_name : null,
+            seller_email: typeof seed.seller_email === 'string' ? seed.seller_email : null,
+            seller_phone: typeof seed.seller_phone === 'string' ? seed.seller_phone : null,
+          })
+          if (detailsError) {
+            console.error('[open-matter] details insert error', detailsError)
+            return NextResponse.json({ error: 'Failed to open matter file' }, { status: 500 })
+          }
           matterId = createdMatter.id
           fileId = createdMatter.file_id
           break

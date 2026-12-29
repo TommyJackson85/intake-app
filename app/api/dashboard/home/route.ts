@@ -50,11 +50,13 @@ export async function GET(request: Request) {
           .from('matters')
           .select('id', { count: 'exact', head: true })
           .eq('firm_id', firmId)
+          .is('archived_at', null)
           .neq('status', 'closed'),
         supabase
           .from('matters')
           .select('id', { count: 'exact', head: true })
           .eq('firm_id', firmId)
+          .is('archived_at', null)
           .gte('expected_closing_date', now.toISOString())
           .lte('expected_closing_date', in7.toISOString())
           .neq('status', 'closed'),
@@ -73,6 +75,7 @@ export async function GET(request: Request) {
             'id, created_at, status, matter_type, property_address, expected_closing_date, client:clients(id, full_name, email)'
           )
           .eq('firm_id', firmId)
+          .is('archived_at', null)
           .neq('status', 'closed')
           .order('expected_closing_date', { ascending: true })
           .limit(10),
