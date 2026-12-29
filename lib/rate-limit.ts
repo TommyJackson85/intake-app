@@ -18,6 +18,10 @@ const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     maxRequests: 5,
     windowMs: 15 * 60 * 1000, // 15 minutes
   },
+  'resend-confirmation': {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000, // 15 minutes
+  },
   'public-leads': {
     maxRequests: 10,
     windowMs: 60 * 60 * 1000, // 60 minutes

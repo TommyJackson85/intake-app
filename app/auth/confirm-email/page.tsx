@@ -1,32 +1,31 @@
 'use client'
 
 import { useState } from 'react'
-import { createSupabaseBrowserClient } from '@/lib/browserClient'
 
 export default function ConfirmEmailPage() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [supabase] = useState(() => {
-    try { return createSupabaseBrowserClient() } catch { return null }
-  })
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (loading || !supabase) return
+    if (loading) return
     setError('')
+    setSent(false)
     setLoading(true)
     try {
-      const { error: resendError } = await supabase.auth.resend({
-        type: 'signup',
-        email: email.trim(),
+      const response = await fetch('/api/auth/resend-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
       })
-      if (resendError) {
-        setError(resendError.message)
-      } else {
-        setSent(true)
+      const payload = (await response.json().catch(() => null)) as { error?: string; message?: string } | null
+      if (!response.ok) {
+        setError(payload?.error || 'Failed to resend confirmation email')
+        return
       }
+      setSent(true)
     } catch {
       setError('Failed to resend confirmation email')
     } finally {
@@ -78,10 +77,11 @@ export default function ConfirmEmailPage() {
 
         <form onSubmit={handleResend}>
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px' }}>
+            <label htmlFor="confirm-email" style={{ display: 'block', marginBottom: '8px', fontSize: '14px' }}>
               Resend confirmation email
             </label>
             <input
+              id="confirm-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
